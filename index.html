@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pantau Jasmani - Evaluasi Kesamaptaan SIP Polri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js untuk Visualisasi Grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js Annotation Plugin untuk garis target 100 -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.2.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        polri: {
+                            navy: '#0F1E36',
+                            dark: '#091324',
+                            blue: '#1E3A8A',
+                            gold: '#D97706',
+                            goldlight: '#F59E0B',
+                            slate: '#F8FAFC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Pengaturan khusus untuk mode cetak / simpan PDF */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 11pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-break-inside-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .print-break-before {
+                break-before: page;
+                page-break-before: always;
+            }
+            .shadow-lg, .shadow-md, .shadow-sm, .shadow {
+                box-shadow: none !important;
+            }
+            .border {
+                border-color: #cbd5e1 !important;
+            }
+            #tab-laporan {
+                display: block !important;
+            }
+            #tab-kalkulator, #tab-tabel {
+                display: none !important;
+            }
+            canvas {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+        }
+
+        /* Kustomisasi scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Notifikasi Toast / Message Box (Pengganti alert) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+    <!-- Modal Konfirmasi Kustom (Pengganti confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi Tindakan</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-polri-navy hover:bg-blue-900 transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Utama -->
+    <header class="bg-gradient-to-r from-polri-dark via-polri-navy to-blue-950 text-white shadow-lg border-b-4 border-amber-500 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <!-- Emblem Perisai SVG -->
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 shadow-lg shrink-0">
+                        <div class="w-full h-full bg-polri-dark rounded-[14px] flex items-center justify-center">
+                            <svg class="w-8 h-8 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4.68l5 2.22v3.1c0 3.55-2.16 6.84-5 8.18-2.84-1.34-5-4.63-5-8.18V7.9l5-2.22z"/>
+                                <path d="M11 8h2v5h-2zm0 6h2v2h-2z" fill="#FBBF24"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-md">Seleksi SIP Polri</span>
+                            <span id="header-table-badge" class="px-2 py-0.5 text-[10px] font-semibold bg-amber-500 text-slate-950 rounded-md">Tabel: Template Contoh</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-0.5">SISTEM PANTAU JASMANI</h1>
+                        <p class="text-xs sm:text-sm text-slate-300">Kalkulator, Analisis Evaluasi & Rekomendasi Kesamaptaan Jasmani</p>
+                    </div>
+                </div>
+
+                <!-- Navigasi Tab -->
+                <nav class="flex bg-slate-900/70 p-1.5 rounded-xl border border-slate-700/70 overflow-x-auto">
+                    <button onclick="switchTab('kalkulator')" id="nav-kalkulator" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-amber-500 text-slate-950 shadow">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>1. Input & Kalkulator</span>
+                    </button>
+                    <button onclick="switchTab('laporan')" id="nav-laporan" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-file-contract"></i>
+                        <span>2. Laporan Evaluasi (A–I)</span>
+                    </button>
+                    <button onclick="switchTab('tabel')" id="nav-tabel" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-table-list"></i>
+                        <span>3. Tabel Konversi SIP</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner Status Tabel Penilaian -->
+    <div id="table-status-banner" class="bg-amber-50 border-b border-amber-200 px-4 py-2.5 no-print">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+            <div class="flex items-start sm:items-center gap-2.5">
+                <i class="fa-solid fa-circle-info text-amber-600 mt-0.5 sm:mt-0 text-base"></i>
+                <div>
+                    <span class="font-bold">Perhatian Referensi Tabel:</span> Saat ini sistem menggunakan <span class="underline font-semibold">Template Contoh Referensi</span> karena lampiran gambar tabel resmi SIP Polri belum dikonfirmasi. Harap sesuaikan atau unggah gambar tabel Anda pada menu <strong>3. Tabel Konversi SIP</strong>, atau gunakan <strong>Mode Input Nilai Konversi Manual</strong>.
+                </div>
+            </div>
+            <button onclick="switchTab('tabel')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-xs whitespace-nowrap transition self-start sm:self-auto">
+                Atur / Unggah Tabel <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: KALKULATOR & INPUT DATA PESERTA                                -->
+        <!-- ===================================================================== -->
+        <section id="tab-kalkulator" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri: Form Input (7 Kolom) -->
+                <div class="lg:col-span-7 space-y-6">
+                    
+                    <!-- Kartu 1: Identitas & Kategori Peserta -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-polri-navy text-white flex items-center justify-center font-bold text-sm">A</div>
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Identitas & Kategori Peserta</h2>
+                                    <p class="text-xs text-slate-500">Pemisahan mutlak standar tabel PRIA dan WANITA</p>
+                                </div>
+                            </div>
+                            <button onclick="resetParticipantForm()" class="text-xs font-medium text-slate-500 hover:text-red-600 flex items-center gap-1 transition">
+                                <i class="fa-solid fa-rotate-left"></i> Reset Form
+                            </button>
+                        </div>
+
+                        <!-- Pilihan Jenis Kelamin -->
+                        <div class="mb-5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Jenis Kelamin Peserta <span class="text-red-500">*</span></label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" id="btn-gender-pria" onclick="setGender('PRIA')" class="flex items-center justify-center gap-3 p-3.5 rounded-xl border-2 border-polri-navy bg-polri-navy text-white font-bold text-sm transition shadow-sm">
+                                    <i class="fa-solid fa-person text-lg"></i>
+                                    <span>KATEGORI PRIA</span>
+                                </button>
+                                <button type="button" id="btn-gender-wanita" onclick="setGender('WANITA')" class="flex items-center justify-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 font-bold text-sm transition">
+                                    <i class="fa-solid fa-person-dress text-lg"></i>
+                                    <span>KATEGORI WANITA</span>
+                                </button>
+                            </div>
+                            <p id="gender-info-text" class="text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 mt-2.5 flex items-center gap-2">
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <span>Aktif: <strong>Tabel Penilaian PRIA</strong> (Lari 12m, Pull Up 1m, Sit Up, Push Up, Shuttle Run, Renang 25m).</span>
+                            </p>
+                        </div>
+
+                        <!-- Data Diri -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="input-nama" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap / Pangkat / NRP</label>
+                                <input type="text" id="input-nama" oninput="recalculateAll()" placeholder="Contoh: BRIPKA AHMAD FAUZI / 88040123" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-polri-navy focus:border-polri-navy outline-none transition">
+                            </div>
+                            <div>
+                                <label for="input-nomor" class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Ujian / Peserta</label>
+                                <input type="text" id="input-nomor" oninput="recalculateAll()" placeholder="Contoh: 0412/P/SIP-55/2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-polri-navy focus:border-polri-navy outline-none transition">
+                            </div>
+                            <div>
+                                <label for="input-satker" class="block text-xs font-semibold text-slate-700 mb-1.5">Satker / Pengiriman Polda</label>
+                                <input type="text" id="input-satker" oninput="recalculateAll()" placeholder="Contoh: Polda Kepri / Polres Barelang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-polri-navy focus:border-polri-navy outline-none transition">
+                            </div>
+                            <div>
+                                <label for="input-tanggal" class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Pelaksanaan Tes</label>
+                                <input type="date" id="input-tanggal" oninput="recalculateAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-polri-navy focus:border-polri-navy outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kartu 2: Input Hasil Tes Kesamaptaan -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-polri-navy text-white flex items-center justify-center font-bold text-sm">B</div>
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Input Hasil Tes Jasmani</h2>
+                                    <p class="text-xs text-slate-500">Kosongkan item jika belum dites (ditandai BELUM DIISI)</p>
+                                </div>
+                            </div>
+
+                            <!-- Mode Konversi -->
+                            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
+                                <button type="button" id="mode-auto-btn" onclick="setScoringMode('AUTO')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-polri-navy shadow-sm transition">
+                                    Otomatis Tabel
+                                </button>
+                                <button type="button" id="mode-manual-btn" onclick="setScoringMode('MANUAL')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                                    Input Nilai Manual
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="mode-description" class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                            <strong>Mode Konversi Otomatis:</strong> Masukkan hasil fisik (meter, gerakan sah, detik). Sistem mengonversi ke nilai 0–100 berdasarkan tabel kategori <span class="font-bold text-polri-navy" id="mode-gender-label">PRIA</span> tanpa mengarang angka.
+                        </div>
+
+                        <!-- Grid 6 Materi Tes -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            
+                            <!-- 1. Lari 12 Menit -->
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:border-blue-300 transition">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="val-lari" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-800 inline-flex items-center justify-center text-[11px]">1</span>
+                                        Lari 12 Menit (Jasmani A)
+                                    </label>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900">Bobot 40%</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" step="1" min="0" id="val-lari" oninput="recalculateAll()" placeholder="Jarak tempuh (meter)" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-polri-navy outline-none">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">meter</span>
+                                </div>
+                                <div class="manual-score-box hidden mt-2">
+                                    <label class="block text-[11px] font-semibold text-amber-800 mb-1">Nilai Konversi Tabel (0–100):</label>
+                                    <input type="number" step="0.01" min="0" max="100" id="man-lari" oninput="recalculateAll()" placeholder="0 - 100" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50/50 text-xs font-bold text-slate-900 outline-none">
+                                </div>
+                                <div class="mt-2 flex justify-between items-center text-xs">
+                                    <span class="text-slate-500">Target 100: <strong id="target-hint-lari" class="text-slate-700">-</strong></span>
+                                    <span id="preview-score-lari" class="font-bold text-slate-400">BELUM DIISI</span>
+                                </div>
+                            </div>
+
+                            <!-- 2. Pull Up / Chinning -->
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:border-blue-300 transition">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="val-pullup" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-800 inline-flex items-center justify-center text-[11px]">2</span>
+                                        <span id="label-pullup">Pull Up (1 Menit)</span>
+                                    </label>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">Bobot 10%</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" step="1" min="0" id="val-pullup" oninput="recalculateAll()" placeholder="Jumlah gerakan sah" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-polri-navy outline-none">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">kali</span>
+                                </div>
+                                <div class="manual-score-box hidden mt-2">
+                                    <label class="block text-[11px] font-semibold text-amber-800 mb-1">Nilai Konversi Tabel (0–100):</label>
+                                    <input type="number" step="0.01" min="0" max="100" id="man-pullup" oninput="recalculateAll()" placeholder="0 - 100" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50/50 text-xs font-bold text-slate-900 outline-none">
+                                </div>
+                                <div class="mt-2 flex justify-between items-center text-xs">
+                                    <span class="text-slate-500">Target 100: <strong id="target-hint-pullup" class="text-slate-700">-</strong></span>
+                                    <span id="preview-score-pullup" class="font-bold text-slate-400">BELUM DIISI</span>
+                                </div>
+                            </div>
+
+                            <!-- 3. Sit Up -->
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:border-blue-300 transition">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="val-situp" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-800 inline-flex items-center justify-center text-[11px]">3</span>
+                                        Sit Up (1 Menit)
+                                    </label>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">Bobot 10%</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" step="1" min="0" id="val-situp" oninput="recalculateAll()" placeholder="Jumlah gerakan sah" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-polri-navy outline-none">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">kali</span>
+                                </div>
+                                <div class="manual-score-box hidden mt-2">
+                                    <label class="block text-[11px] font-semibold text-amber-800 mb-1">Nilai Konversi Tabel (0–100):</label>
+                                    <input type="number" step="0.01" min="0" max="100" id="man-situp" oninput="recalculateAll()" placeholder="0 - 100" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50/50 text-xs font-bold text-slate-900 outline-none">
+                                </div>
+                                <div class="mt-2 flex justify-between items-center text-xs">
+                                    <span class="text-slate-500">Target 100: <strong id="target-hint-situp" class="text-slate-700">-</strong></span>
+                                    <span id="preview-score-situp" class="font-bold text-slate-400">BELUM DIISI</span>
+                                </div>
+                            </div>
+
+                            <!-- 4. Push Up -->
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:border-blue-300 transition">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="val-pushup" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-800 inline-flex items-center justify-center text-[11px]">4</span>
+                                        Push Up (1 Menit)
+                                    </label>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">Bobot 10%</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" step="1" min="0" id="val-pushup" oninput="recalculateAll()" placeholder="Jumlah gerakan sah" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-polri-navy outline-none">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">kali</span>
+                                </div>
+                                <div class="manual-score-box hidden mt-2">
+                                    <label class="block text-[11px] font-semibold text-amber-800 mb-1">Nilai Konversi Tabel (0–100):</label>
+                                    <input type="number" step="0.01" min="0" max="100" id="man-pushup" oninput="recalculateAll()" placeholder="0 - 100" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50/50 text-xs font-bold text-slate-900 outline-none">
+                                </div>
+                                <div class="mt-2 flex justify-between items-center text-xs">
+                                    <span class="text-slate-500">Target 100: <strong id="target-hint-pushup" class="text-slate-700">-</strong></span>
+                                    <span id="preview-score-pushup" class="font-bold text-slate-400">BELUM DIISI</span>
+                                </div>
+                            </div>
+
+                            <!-- 5. Shuttle Run -->
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:border-blue-300 transition">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="val-shuttlerun" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-800 inline-flex items-center justify-center text-[11px]">5</span>
+                                        Shuttle Run (3 × 10m)
+                                    </label>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">Bobot 10%</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" step="0.01" min="0" id="val-shuttlerun" oninput="recalculateAll()" placeholder="Waktu tempuh (detik)" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-polri-navy outline-none">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">detik</span>
+                                </div>
+                                <div class="manual-score-box hidden mt-2">
+                                    <label class="block text-[11px] font-semibold text-amber-800 mb-1">Nilai Konversi Tabel (0–100):</label>
+                                    <input type="number" step="0.01" min="0" max="100" id="man-shuttlerun" oninput="recalculateAll()" placeholder="0 - 100" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50/50 text-xs font-bold text-slate-900 outline-none">
+                                </div>
+                                <div class="mt-2 flex justify-between items-center text-xs">
+                                    <span class="text-slate-500">Target 100: <strong id="target-hint-shuttlerun" class="text-slate-700">-</strong></span>
+                                    <span id="preview-score-shuttlerun" class="font-bold text-slate-400">BELUM DIISI</span>
+                                </div>
+                            </div>
+
+                            <!-- 6. Renang 25 Meter -->
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:border-blue-300 transition">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="val-renang" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-800 inline-flex items-center justify-center text-[11px]">6</span>
+                                        Renang 25 Meter
+                                    </label>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">Bobot 20%</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" step="0.01" min="0" id="val-renang" oninput="recalculateAll()" placeholder="Waktu tempuh (detik)" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-polri-navy outline-none">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">detik</span>
+                                </div>
+                                <div class="manual-score-box hidden mt-2">
+                                    <label class="block text-[11px] font-semibold text-amber-800 mb-1">Nilai Konversi Tabel (0–100):</label>
+                                    <input type="number" step="0.01" min="0" max="100" id="man-renang" oninput="recalculateAll()" placeholder="0 - 100" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50/50 text-xs font-bold text-slate-900 outline-none">
+                                </div>
+                                <div class="mt-2 flex justify-between items-center text-xs">
+                                    <span class="text-slate-500">Target 100: <strong id="target-hint-renang" class="text-slate-700">-</strong></span>
+                                    <span id="preview-score-renang" class="font-bold text-slate-400">BELUM DIISI</span>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Tombol Aksi Cepat Simulasi -->
+                        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <button type="button" onclick="loadSampleData()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-flask"></i> Isi Contoh Simulasi Data
+                            </button>
+                            <button type="button" onclick="switchTab('laporan')" class="px-5 py-2.5 rounded-xl bg-polri-navy hover:bg-blue-900 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2">
+                                <span>Lihat Laporan Analisis Lengkap (A–I)</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Ringkasan Hasil Langsung (5 Kolom) -->
+                <div class="lg:col-span-5 space-y-6">
+                    
+                    <!-- Kartu Skor Akhir -->
+                    <div class="bg-gradient-to-br from-polri-dark via-polri-navy to-blue-950 text-white rounded-2xl shadow-lg p-6 border border-slate-700 relative overflow-hidden">
+                        <div class="absolute -right-8 -top-8 w-36 h-36 bg-amber-500/10 rounded-full blur-2xl"></div>
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Hasil Perhitungan Otomatis</span>
+                                <h3 class="text-lg font-bold text-white">Nilai Akhir Kesamaptaan</h3>
+                            </div>
+                            <span id="live-gender-pill" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold text-amber-300 border border-white/15">PRIA</span>
+                        </div>
+
+                        <div class="my-5 flex items-baseline gap-3">
+                            <span id="live-final-score" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-white">0.00</span>
+                            <span class="text-sm font-semibold text-slate-300">/ 100.00</span>
+                        </div>
+
+                        <div id="live-status-alert" class="p-3 rounded-xl bg-white/10 border border-white/15 text-xs text-slate-200 leading-relaxed">
+                            Masukkan hasil tes peserta di panel sebelah kiri untuk melihat kalkulasi bobot dan analisis evaluasi secara real-time.
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-white/10 text-[11px] text-slate-300 font-mono">
+                            NA = (A×40%) + (PU×10%) + (SU×10%) + (PS×10%) + (SR×10%) + (R×20%)
+                        </div>
+                    </div>
+
+                    <!-- Kartu Tabel Ringkas Bobot -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                            <h3 class="text-sm font-bold text-slate-800">Rincian Kontribusi Bobot</h3>
+                            <span class="text-xs font-semibold text-slate-500">Maks: 100</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100/80 text-slate-600 border-b border-slate-200">
+                                        <th class="py-2.5 px-3 font-bold">Materi</th>
+                                        <th class="py-2.5 px-2.5 font-bold text-right">Hasil</th>
+                                        <th class="py-2.5 px-2.5 font-bold text-right">Nilai</th>
+                                        <th class="py-2.5 px-2 font-bold text-center">Bobot</th>
+                                        <th class="py-2.5 px-3 font-bold text-right">Skor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="live-summary-tbody" class="divide-y divide-slate-100">
+                                    <!-- Diisi oleh JS -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="bg-polri-navy text-white font-bold">
+                                        <td class="py-3 px-3" colspan="3">TOTAL NILAI AKHIR</td>
+                                        <td class="py-3 px-2 text-center">100%</td>
+                                        <td class="py-3 px-3 text-right text-amber-400 text-sm" id="live-table-total">0.00</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Pengingat Akurasi -->
+                    <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 text-xs text-blue-950 space-y-1.5">
+                        <div class="font-bold flex items-center gap-1.5 text-blue-900">
+                            <i class="fa-solid fa-scale-balanced text-blue-700"></i>
+                            <span>Ketentuan Akurasi Penilaian</span>
+                        </div>
+                        <ul class="list-disc pl-4 space-y-1 text-blue-900/90">
+                            <li>Sistem tidak menyatakan <strong>Lulus / Tidak Lulus</strong> tanpa adanya ketetapan passing grade resmi yang dilampirkan.</li>
+                            <li>Materi yang kosong ditandai <strong>BELUM DIISI</strong> dan tidak diasumsikan nilainya.</li>
+                            <li>Pastikan tabel konversi telah diverifikasi sesuai lampiran tabel SIP Polri resmi.</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: LAPORAN EVALUASI LENGKAP (FORMAT A s.d. I)                     -->
+        <!-- ===================================================================== -->
+        <section id="tab-laporan" class="hidden space-y-6">
+            
+            <!-- Toolbar Cetak & Export -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Dokumen Laporan Evaluasi Peserta Seleksi SIP Polri</h2>
+                    <p class="text-xs text-slate-500">Format sistematis Bagian A sampai dengan I siap cetak / simpan sebagai PDF.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="switchTab('kalkulator')" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                        <i class="fa-solid fa-pen-to-square mr-1.5"></i> Edit Data Tes
+                    </button>
+                    <button onclick="copyReportText()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+                        <i class="fa-solid fa-copy mr-1.5"></i> Salin Ringkasan Teks
+                    </button>
+                    <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition">
+                        <i class="fa-solid fa-print mr-1.5"></i> Cetak / Simpan PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kontainer Utama Dokumen Laporan -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 space-y-8" id="printable-report-area">
+                
+                <!-- Kop Surat Laporan Evaluasi -->
+                <div class="border-b-2 border-polri-navy pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-widest text-amber-600">Sistem Pantau Jasmani • Analisis Seleksi SIP Polri</div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-polri-navy mt-1">LAPORAN EVALUASI HASIL KESAMAPTAAN JASMANI</h1>
+                        <p class="text-xs text-slate-500 mt-0.5">Dokumen Analisis Perhitungan Bobot, Diagnostik Kekurangan, dan Program Peningkatan</p>
+                    </div>
+                    <div class="text-left sm:text-right text-xs text-slate-600 space-y-0.5">
+                        <div>Status Referensi Tabel: <strong id="rep-table-status" class="text-amber-700">Template Contoh Referensi</strong></div>
+                        <div>Mode Penilaian: <strong id="rep-scoring-mode" class="text-slate-800">Otomatis Tabel</strong></div>
+                        <div>Waktu Cetak: <span id="rep-print-date">-</span></div>
+                    </div>
+                </div>
+
+                <!-- Peringatan Konfirmasi Tabel di dalam Laporan jika belum diverifikasi -->
+                <div id="rep-unverified-warning" class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5"></i>
+                    <div>
+                        <strong>CATATAN VERIFIKASI DATA TABEL:</strong> Angka konversi pada laporan ini dihitung menggunakan tabel referensi yang tersimpan di sistem saat ini. Apabila Anda memiliki lampiran gambar tabel resmi SIP Polri, pastikan angka konversi telah disesuaikan pada menu <em>Tabel Konversi SIP</em> agar 100% identik dengan pedoman resmi.
+                    </div>
+                </div>
+
+                <!-- BAGIAN A: IDENTITAS PESERTA -->
+                <div class="print-break-inside-avoid">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        A. Identitas Peserta
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-8 px-2 text-sm">
+                        <div class="flex justify-between border-b border-slate-100 pb-1.5">
+                            <span class="text-slate-500">Nama / Pangkat / NRP</span>
+                            <span id="rep-nama" class="font-bold text-slate-900">BELUM DIISI</span>
+                        </div>
+                        <div class="flex justify-between border-b border-slate-100 pb-1.5">
+                            <span class="text-slate-500">Nomor Peserta / Ujian</span>
+                            <span id="rep-nomor" class="font-bold text-slate-900">BELUM DIISI</span>
+                        </div>
+                        <div class="flex justify-between border-b border-slate-100 pb-1.5">
+                            <span class="text-slate-500">Kategori Penilaian</span>
+                            <span id="rep-gender" class="font-bold text-polri-navy">PRIA</span>
+                        </div>
+                        <div class="flex justify-between border-b border-slate-100 pb-1.5">
+                            <span class="text-slate-500">Satker / Pengiriman</span>
+                            <span id="rep-satker" class="font-bold text-slate-900">BELUM DIISI</span>
+                        </div>
+                        <div class="flex justify-between border-b border-slate-100 pb-1.5 sm:col-span-2">
+                            <span class="text-slate-500">Tanggal Pelaksanaan Tes</span>
+                            <span id="rep-tanggal" class="font-bold text-slate-900">BELUM DIISI</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAGIAN B: REKAPITULASI HASIL TES -->
+                <div class="print-break-inside-avoid">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        B. Rekapitulasi Hasil Tes Fisik
+                    </h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="rep-recap-cards">
+                        <!-- Diisi otomatis oleh JS -->
+                    </div>
+                </div>
+
+                <!-- BAGIAN C: TABEL KONVERSI NILAI DAN PERHITUNGAN BOBOT -->
+                <div class="print-break-inside-avoid">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        C. Tabel Konversi Nilai dan Perhitungan Bobot
+                    </h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-300">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-polri-navy text-white">
+                                    <th class="py-3 px-4 font-bold">Materi</th>
+                                    <th class="py-3 px-4 font-bold text-right">Hasil Tes</th>
+                                    <th class="py-3 px-4 font-bold text-right">Nilai Konversi</th>
+                                    <th class="py-3 px-4 font-bold text-center">Bobot</th>
+                                    <th class="py-3 px-4 font-bold text-right">Hasil Bobot</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rep-conversion-tbody" class="divide-y divide-slate-200">
+                                <!-- Diisi otomatis oleh JS -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-polri-navy">
+                                    <td class="py-3.5 px-4" colspan="3">TOTAL</td>
+                                    <td class="py-3.5 px-4 text-center">100%</td>
+                                    <td class="py-3.5 px-4 text-right text-base text-polri-navy" id="rep-table-total">0.00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- BAGIAN D: NILAI AKHIR KESAMAPTAAN JASMANI -->
+                <div class="print-break-inside-avoid">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        D. Nilai Akhir Kesamaptaan Jasmani
+                    </h3>
+                    <div class="bg-gradient-to-r from-polri-navy to-blue-900 text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">Akumulasi Nilai Akhir (Maksimal 100)</div>
+                            <div class="text-4xl sm:text-5xl font-extrabold mt-1" id="rep-final-score">0.00</div>
+                            <p class="text-xs text-slate-200 mt-2 font-mono" id="rep-formula-breakdown">
+                                NA = (0 × 40%) + (0 × 10%) + (0 × 10%) + (0 × 10%) + (0 × 10%) + (0 × 20%) = 0.00
+                            </p>
+                        </div>
+                        <div class="bg-white/10 border border-white/20 rounded-xl p-4 max-w-md text-xs leading-relaxed text-slate-100" id="rep-completeness-note">
+                            Status kelengkapan data akan tampil di sini.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAGIAN E: GRAFIK HASIL PENILAIAN -->
+                <div class="print-break-before">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        E. Grafik Hasil Penilaian
+                    </h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Grafik 1: Nilai Setiap Materi -->
+                        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 print-break-inside-avoid">
+                            <h4 class="text-xs font-bold uppercase text-slate-700 mb-1">Grafik 1 – Nilai Konversi Setiap Materi (0–100)</h4>
+                            <p class="text-[11px] text-slate-500 mb-3">Perbandingan nilai aktual masing-masing materi terhadap garis target maksimal 100.</p>
+                            <div class="h-64 relative">
+                                <canvas id="chart-nilai-materi"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Grafik 2: Kontribusi Bobot -->
+                        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 print-break-inside-avoid">
+                            <h4 class="text-xs font-bold uppercase text-slate-700 mb-1">Grafik 2 – Kontribusi Bobot Terhadap Nilai Akhir</h4>
+                            <p class="text-[11px] text-slate-500 mb-2">Poin kontribusi aktual tiap materi serta identifikasi kontribusi terbesar & terkecil.</p>
+                            <div id="chart-bobot-highlights" class="flex flex-wrap gap-2 mb-2 text-[11px]"></div>
+                            <div class="h-56 relative">
+                                <canvas id="chart-kontribusi-bobot"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Grafik 3: Target Peningkatan (Full Width) -->
+                        <div class="lg:col-span-2 border border-slate-200 rounded-2xl p-4 bg-slate-50/50 print-break-inside-avoid">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase text-slate-700">Grafik 3 – Analisis Kesenjangan (Gap) & Target Peningkatan</h4>
+                                    <p class="text-[11px] text-slate-500">Perbandingan nilai aktual saat ini dengan potensi peningkatan menuju target maksimal 100.</p>
+                                </div>
+                                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-polri-navy inline-block"></span> Nilai Aktual</span>
+                                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Selisih Target (Gap)</span>
+                                </div>
+                            </div>
+                            <div class="h-64 relative">
+                                <canvas id="chart-target-peningkatan"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAGIAN F: ANALISIS SETIAP MATERI YANG BELUM MAKSIMAL -->
+                <div>
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        F. Analisis Detail Setiap Materi Tes
+                    </h3>
+                    <div id="rep-material-analysis-list" class="space-y-4">
+                        <!-- Diisi dinamis oleh JS -->
+                    </div>
+                </div>
+
+                <!-- BAGIAN G: CATATAN DAN REKOMENDASI PENINGKATAN -->
+                <div class="print-break-inside-avoid">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        G. Catatan dan Rekomendasi Peningkatan Strategis
+                    </h3>
+                    <div id="rep-strategic-recommendations" class="space-y-4 text-sm text-slate-700">
+                        <!-- Diisi dinamis oleh JS -->
+                    </div>
+                </div>
+
+                <!-- BAGIAN H: PROGRAM LATIHAN UNTUK MENCAPAI NILAI MAKSIMAL -->
+                <div class="print-break-inside-avoid">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        H. Rencana Program Latihan Mingguan (Realistis & Aman)
+                    </h3>
+                    <p class="text-xs text-slate-600 mb-3">
+                        Jadwal latihan di bawah ini disusun secara spesifik berdasarkan materi terlemah peserta yang teridentifikasi pada hasil evaluasi:
+                    </p>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-800 text-white">
+                                    <th class="py-2.5 px-3 font-bold w-24">Hari</th>
+                                    <th class="py-2.5 px-3 font-bold w-44">Fokus Materi</th>
+                                    <th class="py-2.5 px-3 font-bold">Menu & Dosis Latihan Terukur</th>
+                                    <th class="py-2.5 px-3 font-bold w-40">Target & Pemulihan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rep-weekly-plan-tbody" class="divide-y divide-slate-200">
+                                <!-- Diisi dinamis oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- BAGIAN I: KESIMPULAN HASIL EVALUASI -->
+                <div class="print-break-inside-avoid">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-polri-navy bg-slate-100 px-4 py-2.5 rounded-lg border-l-4 border-polri-navy mb-4">
+                        I. Kesimpulan Hasil Evaluasi
+                    </h3>
+                    <div id="rep-conclusion-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-sm text-slate-800 leading-relaxed space-y-2.5">
+                        <!-- Diisi dinamis oleh JS -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: KONFIGURASI TABEL KONVERSI SIP POLRI & UPLOAD GAMBAR REFERENSI -->
+        <!-- ===================================================================== -->
+        <section id="tab-tabel" class="hidden space-y-6">
+            
+            <!-- Header Pengaturan Tabel -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Konfigurasi Tabel Penilaian Kesamaptaan SIP Polri</h2>
+                        <p class="text-xs text-slate-600 mt-1">
+                            Unggah gambar tabel penilaian resmi Anda untuk dilihat berdampingan, lalu sesuaikan angka konversi 0–100 untuk <strong>PRIA</strong> dan <strong>WANITA</strong> secara terpisah.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="markTableVerified()" id="btn-verify-table" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-check"></i> Tandai Tabel Sudah Sesuai Lampiran Resmi
+                        </button>
+                        <button type="button" onclick="confirmResetTables()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 text-xs font-semibold transition">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset ke Template Default
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pilihan Sub-Tab Kategori Tabel (Pria vs Wanita) -->
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" id="cfg-tab-pria" onclick="setConfigGender('PRIA')" class="px-4 py-2 rounded-lg text-xs font-bold bg-polri-navy text-white shadow-sm transition">
+                            <i class="fa-solid fa-person mr-1"></i> Tabel Kategori PRIA
+                        </button>
+                        <button type="button" id="cfg-tab-wanita" onclick="setConfigGender('WANITA')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                            <i class="fa-solid fa-person-dress mr-1"></i> Tabel Kategori WANITA
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="text-slate-500">Metode Interpolasi Antara Baris Tabel:</span>
+                        <select id="cfg-interpolation" onchange="updateInterpolationSetting()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 outline-none">
+                            <option value="STEP">Tangga / Batas Bawah Ketat (Tanpa Interpolasi)</option>
+                            <option value="LINEAR">Interpolasi Linear Proporsional</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Layout Side-by-Side: Viewer Gambar Tabel Resmi (Kiri) & Editor Angka Konversi (Kanan) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Viewer Gambar Lampiran Tabel (5 Kolom) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-image text-polri-navy"></i>
+                            <span>Referensi Gambar Tabel Resmi</span>
+                        </h3>
+                        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-polri-navy hover:bg-blue-900 text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-upload mr-1"></i> Unggah Gambar
+                            <input type="file" id="upload-table-image" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-3">
+                        Unggah foto/screenshot tabel penilaian SIP Polri Anda agar mudah menyalin angka konversi ke editor di sebelah kanan.
+                    </p>
+
+                    <!-- Area Tampilan Gambar -->
+                    <div id="image-viewer-container" class="flex-grow min-h-[320px] border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 flex flex-col items-center justify-center p-4 text-center overflow-auto relative">
+                        <div id="image-placeholder" class="space-y-2 max-w-xs">
+                            <div class="w-12 h-12 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center mx-auto text-xl">
+                                <i class="fa-regular fa-file-image"></i>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700">Belum ada gambar tabel yang diunggah</p>
+                            <p class="text-[11px] text-slate-500">Klik tombol "Unggah Gambar" di atas untuk menampilkan lampiran tabel resmi SIP Polri Anda di sini.</p>
+                        </div>
+                        <img id="uploaded-table-preview" src="" alt="Preview Tabel SIP Polri" class="hidden max-w-full rounded-lg shadow transition-transform duration-200 origin-top-left">
+                    </div>
+
+                    <!-- Kontrol Zoom Gambar -->
+                    <div id="image-zoom-controls" class="hidden mt-3 flex items-center justify-between bg-slate-100 px-3 py-2 rounded-xl text-xs">
+                        <span class="font-semibold text-slate-600">Kontrol Tampilan:</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="zoomImage(-0.25)" class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg font-bold hover:bg-slate-50">-</button>
+                            <span id="zoom-level-text" class="font-mono font-bold w-12 text-center">100%</span>
+                            <button type="button" onclick="zoomImage(0.25)" class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg font-bold hover:bg-slate-50">+</button>
+                            <button type="button" onclick="clearUploadedImage()" class="px-2.5 py-1 bg-red-100 text-red-700 rounded-lg font-semibold hover:bg-red-200 ml-1">Hapus</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Editor Tabel Konversi Per Materi (7 Kolom) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">
+                                Editor Angka Konversi – Kategori <span id="cfg-active-gender-title" class="text-polri-navy underline">PRIA</span>
+                            </h3>
+                            <p class="text-xs text-slate-500">Pilih materi tes di bawah untuk mengedit pasangan Hasil Fisik dan Nilai (0–100).</p>
+                        </div>
+                        <button type="button" onclick="addTableRow()" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold transition self-start sm:self-auto">
+                            <i class="fa-solid fa-plus mr-1"></i> Tambah Baris Nilai
+                        </button>
+                    </div>
+
+                    <!-- Pill Selector 6 Materi -->
+                    <div class="flex flex-wrap gap-1.5 mb-4" id="cfg-material-pills">
+                        <!-- Diisi oleh JS -->
+                    </div>
+
+                    <!-- Info Arah Penilaian Materi Aktif -->
+                    <div id="cfg-material-info" class="mb-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex justify-between items-center">
+                        <!-- Diisi oleh JS -->
+                    </div>
+
+                    <!-- Tabel Input Baris Konversi -->
+                    <div class="max-h-[420px] overflow-y-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-3 font-bold w-12">No</th>
+                                    <th class="py-2.5 px-3 font-bold" id="cfg-col-result-header">Hasil Tes (Meter)</th>
+                                    <th class="py-2.5 px-3 font-bold">Nilai Konversi (0–100)</th>
+                                    <th class="py-2.5 px-3 font-bold text-center w-20">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cfg-table-tbody" class="divide-y divide-slate-100">
+                                <!-- Diisi oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                        <span>Perubahan disimpan otomatis ke penyimpanan browser Anda.</span>
+                        <button type="button" onclick="saveAndApplyTable()" class="px-4 py-2 rounded-xl bg-polri-navy hover:bg-blue-900 text-white font-bold transition">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan & Terapkan ke Kalkulator
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 mt-auto no-print">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>
+                <strong class="text-slate-700">Sistem Pantau Jasmani</strong> — Alat Bantu Analisis & Evaluasi Kesamaptaan Seleksi SIP Polri
+            </div>
+            <div>
+                Bobot Resmi: Lari 40% • Pull Up/Chinning 10% • Sit Up 10% • Push Up 10% • Shuttle Run 10% • Renang 20%
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- LOGIKA JAVASCRIPT APLIKASI                                                -->
+    <!-- ========================================================================= -->
+    <script>
+        /**
+         * 1. STRUKTUR DATA & KONSTANTA PENILAIAN SIP POLRI
+         * Memisahkan secara mutlak kategori PRIA dan WANITA.
+         * Data di bawah ini merupakan TEMPLATE REFERENSI AWAL yang dapat diedit/disesuaikan
+         * sepenuhnya oleh pengguna agar 100% sesuai dengan gambar tabel resmi yang dilampirkan.
+         */
+        const STORAGE_KEY = 'sistem_pantau_jasmani_v1';
+
+        const MATERIAL_META = {
+            lari: {
+                key: 'lari',
+                labelPria: 'Lari 12 Menit',
+                labelWanita: 'Lari 12 Menit',
+                unit: 'meter',
+                weight: 0.40,
+                weightText: '40%',
+                higherIsBetter: true,
+                shortName: 'Lari 12m'
+            },
+            pullup: {
+                key: 'pullup',
+                labelPria: 'Pull Up (1 Menit)',
+                labelWanita: 'Chinning (1 Menit)',
+                unit: 'gerakan',
+                weight: 0.10,
+                weightText: '10%',
+                higherIsBetter: true,
+                shortNamePria: 'Pull Up',
+                shortNameWanita: 'Chinning'
+            },
+            situp: {
+                key: 'situp',
+                labelPria: 'Sit Up (1 Menit)',
+                labelWanita: 'Sit Up (1 Menit)',
+                unit: 'gerakan',
+                weight: 0.10,
+                weightText: '10%',
+                higherIsBetter: true,
+                shortName: 'Sit Up'
+            },
+            pushup: {
+                key: 'pushup',
+                labelPria: 'Push Up (1 Menit)',
+                labelWanita: 'Push Up (1 Menit)',
+                unit: 'gerakan',
+                weight: 0.10,
+                weightText: '10%',
+                higherIsBetter: true,
+                shortName: 'Push Up'
+            },
+            shuttlerun: {
+                key: 'shuttlerun',
+                labelPria: 'Shuttle Run',
+                labelWanita: 'Shuttle Run',
+                unit: 'detik',
+                weight: 0.10,
+                weightText: '10%',
+                higherIsBetter: false, // Semakin cepat (kecil detik) semakin tinggi nilai
+                shortName: 'Shuttle Run'
+            },
+            renang: {
+                key: 'renang',
+                labelPria: 'Renang 25 Meter',
+                labelWanita: 'Renang 25 Meter',
+                unit: 'detik',
+                weight: 0.20,
+                weightText: '20%',
+                higherIsBetter: false, // Semakin cepat (kecil detik) semakin tinggi nilai
+                shortName: 'Renang 25m'
+            }
+        };
+
+        const MATERIAL_KEYS = ['lari', 'pullup', 'situp', 'pushup', 'shuttlerun', 'renang'];
+
+        // Template Referensi Awal (Terpisah Pria & Wanita)
+        const DEFAULT_CONVERSION_TABLES = {
+            PRIA: {
+                lari: [
+                    { result: 3444, score: 100 }, { result: 3344, score: 95 }, { result: 3244, score: 90 },
+                    { result: 3144, score: 85 }, { result: 3044, score: 80 }, { result: 2944, score: 75 },
+                    { result: 2844, score: 70 }, { result: 2744, score: 65 }, { result: 2644, score: 60 },
+                    { result: 2544, score: 55 }, { result: 2444, score: 50 }, { result: 2344, score: 45 },
+                    { result: 2244, score: 40 }, { result: 2044, score: 30 }, { result: 1844, score: 20 },
+                    { result: 1644, score: 10 }, { result: 1400, score: 0 }
+                ],
+                pullup: [
+                    { result: 18, score: 100 }, { result: 17, score: 94 }, { result: 16, score: 88 },
+                    { result: 15, score: 82 }, { result: 14, score: 76 }, { result: 13, score: 70 },
+                    { result: 12, score: 65 }, { result: 11, score: 59 }, { result: 10, score: 53 },
+                    { result: 9, score: 47 }, { result: 8, score: 41 }, { result: 7, score: 35 },
+                    { result: 6, score: 29 }, { result: 5, score: 24 }, { result: 4, score: 18 },
+                    { result: 3, score: 12 }, { result: 2, score: 6 }, { result: 1, score: 0 }
+                ],
+                situp: [
+                    { result: 43, score: 100 }, { result: 41, score: 94 }, { result: 39, score: 88 },
+                    { result: 37, score: 82 }, { result: 35, score: 76 }, { result: 33, score: 70 },
+                    { result: 31, score: 64 }, { result: 29, score: 58 }, { result: 27, score: 52 },
+                    { result: 25, score: 46 }, { result: 23, score: 40 }, { result: 21, score: 34 },
+                    { result: 19, score: 28 }, { result: 17, score: 20 }, { result: 14, score: 10 },
+                    { result: 10, score: 0 }
+                ],
+                pushup: [
+                    { result: 43, score: 100 }, { result: 41, score: 94 }, { result: 39, score: 88 },
+                    { result: 37, score: 82 }, { result: 35, score: 76 }, { result: 33, score: 70 },
+                    { result: 31, score: 64 }, { result: 29, score: 58 }, { result: 27, score: 52 },
+                    { result: 25, score: 46 }, { result: 23, score: 40 }, { result: 21, score: 34 },
+                    { result: 19, score: 28 }, { result: 17, score: 20 }, { result: 14, score: 10 },
+                    { result: 10, score: 0 }
+                ],
+                shuttlerun: [
+                    { result: 15.9, score: 100 }, { result: 16.2, score: 95 }, { result: 16.5, score: 90 },
+                    { result: 16.8, score: 85 }, { result: 17.1, score: 80 }, { result: 17.4, score: 75 },
+                    { result: 17.7, score: 70 }, { result: 18.0, score: 65 }, { result: 18.3, score: 60 },
+                    { result: 18.6, score: 55 }, { result: 18.9, score: 50 }, { result: 19.2, score: 45 },
+                    { result: 19.5, score: 40 }, { result: 20.1, score: 30 }, { result: 20.7, score: 20 },
+                    { result: 21.3, score: 10 }, { result: 22.0, score: 0 }
+                ],
+                renang: [
+                    { result: 14.0, score: 100 }, { result: 15.0, score: 95 }, { result: 16.0, score: 90 },
+                    { result: 17.0, score: 85 }, { result: 18.0, score: 80 }, { result: 19.0, score: 75 },
+                    { result: 20.0, score: 70 }, { result: 21.5, score: 65 }, { result: 23.0, score: 60 },
+                    { result: 24.5, score: 55 }, { result: 26.0, score: 50 }, { result: 28.0, score: 40 },
+                    { result: 30.0, score: 30 }, { result: 33.0, score: 20 }, { result: 36.0, score: 10 },
+                    { result: 40.0, score: 0 }
+                ]
+            },
+            WANITA: {
+                lari: [
+                    { result: 3095, score: 100 }, { result: 2995, score: 95 }, { result: 2895, score: 90 },
+                    { result: 2795, score: 85 }, { result: 2695, score: 80 }, { result: 2595, score: 75 },
+                    { result: 2495, score: 70 }, { result: 2395, score: 65 }, { result: 2295, score: 60 },
+                    { result: 2195, score: 55 }, { result: 2095, score: 50 }, { result: 1995, score: 45 },
+                    { result: 1895, score: 40 }, { result: 1695, score: 30 }, { result: 1495, score: 20 },
+                    { result: 1295, score: 10 }, { result: 1100, score: 0 }
+                ],
+                pullup: [ // Chinning Wanita
+                    { result: 72, score: 100 }, { result: 68, score: 94 }, { result: 64, score: 88 },
+                    { result: 60, score: 82 }, { result: 56, score: 76 }, { result: 52, score: 70 },
+                    { result: 48, score: 64 }, { result: 44, score: 58 }, { result: 40, score: 52 },
+                    { result: 36, score: 46 }, { result: 32, score: 40 }, { result: 28, score: 34 },
+                    { result: 24, score: 28 }, { result: 20, score: 22 }, { result: 15, score: 15 },
+                    { result: 10, score: 8 }, { result: 5, score: 0 }
+                ],
+                situp: [
+                    { result: 41, score: 100 }, { result: 39, score: 94 }, { result: 37, score: 88 },
+                    { result: 35, score: 82 }, { result: 33, score: 76 }, { result: 31, score: 70 },
+                    { result: 29, score: 64 }, { result: 27, score: 58 }, { result: 25, score: 52 },
+                    { result: 23, score: 46 }, { result: 21, score: 40 }, { result: 19, score: 34 },
+                    { result: 17, score: 28 }, { result: 15, score: 20 }, { result: 12, score: 10 },
+                    { result: 8, score: 0 }
+                ],
+                pushup: [
+                    { result: 37, score: 100 }, { result: 35, score: 94 }, { result: 33, score: 88 },
+                    { result: 31, score: 82 }, { result: 29, score: 76 }, { result: 27, score: 70 },
+                    { result: 25, score: 64 }, { result: 23, score: 58 }, { result: 21, score: 52 },
+                    { result: 19, score: 46 }, { result: 17, score: 40 }, { result: 15, score: 34 },
+                    { result: 13, score: 28 }, { result: 11, score: 20 }, { result: 8, score: 10 },
+                    { result: 5, score: 0 }
+                ],
+                shuttlerun: [
+                    { result: 17.2, score: 100 }, { result: 17.5, score: 95 }, { result: 17.8, score: 90 },
+                    { result: 18.1, score: 85 }, { result: 18.4, score: 80 }, { result: 18.7, score: 75 },
+                    { result: 19.0, score: 70 }, { result: 19.3, score: 65 }, { result: 19.6, score: 60 },
+                    { result: 19.9, score: 55 }, { result: 20.2, score: 50 }, { result: 20.5, score: 45 },
+                    { result: 20.8, score: 40 }, { result: 21.4, score: 30 }, { result: 22.0, score: 20 },
+                    { result: 22.6, score: 10 }, { result: 23.5, score: 0 }
+                ],
+                renang: [
+                    { result: 16.0, score: 100 }, { result: 17.0, score: 95 }, { result: 18.0, score: 90 },
+                    { result: 19.0, score: 85 }, { result: 20.0, score: 80 }, { result: 21.5, score: 75 },
+                    { result: 23.0, score: 70 }, { result: 24.5, score: 65 }, { result: 26.0, score: 60 },
+                    { result: 27.5, score: 55 }, { result: 29.0, score: 50 }, { result: 31.0, score: 40 },
+                    { result: 33.0, score: 30 }, { result: 36.0, score: 20 }, { result: 39.0, score: 10 },
+                    { result: 43.0, score: 0 }
+                ]
+            }
+        };
+
+        // State Utama Aplikasi
+        let appState = {
+            gender: 'PRIA',
+            scoringMode: 'AUTO', // 'AUTO' atau 'MANUAL'
+            interpolation: 'STEP', // 'STEP' atau 'LINEAR'
+            tableVerified: false,
+            cfgGender: 'PRIA',
+            cfgMaterial: 'lari',
+            imageZoom: 1,
+            tables: JSON.parse(JSON.stringify(DEFAULT_CONVERSION_TABLES)),
+            latestEvaluation: null
+        };
+
+        // Instance Chart.js
+        let chartInstances = {
+            nilaiMateri: null,
+            kontribusiBobot: null,
+            targetPeningkatan: null
+        };
+
+        /**
+         * 2. INISIALISASI & PENYIMPANAN LOKAL
+         */
+        window.onload = function() {
+            loadFromStorage();
+            // Set tanggal hari ini sebagai default jika kosong
+            const dateInput = document.getElementById('input-tanggal');
+            if (!dateInput.value) {
+                dateInput.value = new Date().toISOString().split('T')[0];
+            }
+            updateTableVerificationUI();
+            setGender(appState.gender, false);
+            setScoringMode(appState.scoringMode, false);
+            renderConfigEditor();
+            recalculateAll();
+        };
+
+        function loadFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.tables && parsed.tables.PRIA && parsed.tables.WANITA) {
+                        appState.tables = parsed.tables;
+                    }
+                    if (typeof parsed.tableVerified === 'boolean') {
+                        appState.tableVerified = parsed.tableVerified;
+                    }
+                    if (parsed.interpolation) {
+                        appState.interpolation = parsed.interpolation;
+                        document.getElementById('cfg-interpolation').value = parsed.interpolation;
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat konfigurasi lokal:', e);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    tables: appState.tables,
+                    tableVerified: appState.tableVerified,
+                    interpolation: appState.interpolation
+                }));
+            } catch (e) {
+                console.warn('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        /**
+         * 3. NOTIFIKASI & MODAL KUSTOM (TANPA ALERT / CONFIRM)
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-900 border-emerald-500 text-white',
+                warning: 'bg-amber-900 border-amber-500 text-white',
+                error: 'bg-red-900 border-red-500 text-white',
+                info: 'bg-polri-navy border-blue-400 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                error: 'fa-circle-xmark text-red-400',
+                info: 'fa-circle-info text-blue-300'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-medium transition-all transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+                <span class="leading-snug">${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            const okBtn = document.getElementById('confirm-ok-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            cancelBtn.onclick = cleanup;
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+        }
+
+        /**
+         * 4. NAVIGASI TAB & PENGATURAN KATEGORI
+         */
+        function switchTab(tabName) {
+            ['kalkulator', 'laporan', 'tabel'].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    sec.classList.remove('hidden');
+                    btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-amber-500 text-slate-950 shadow';
+                } else {
+                    sec.classList.add('hidden');
+                    btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:text-white';
+                }
+            });
+
+            if (tabName === 'laporan') {
+                recalculateAll();
+                renderCharts();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setGender(gender, triggerRecalc = true) {
+            appState.gender = gender;
+            const btnPria = document.getElementById('btn-gender-pria');
+            const btnWanita = document.getElementById('btn-gender-wanita');
+            const infoText = document.getElementById('gender-info-text');
+            const labelPullup = document.getElementById('label-pullup');
+            const modeGenderLabel = document.getElementById('mode-gender-label');
+            const liveGenderPill = document.getElementById('live-gender-pill');
+
+            if (gender === 'PRIA') {
+                btnPria.className = 'flex items-center justify-center gap-3 p-3.5 rounded-xl border-2 border-polri-navy bg-polri-navy text-white font-bold text-sm transition shadow-sm';
+                btnWanita.className = 'flex items-center justify-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 font-bold text-sm transition';
+                infoText.innerHTML = `<i class="fa-solid fa-shield-halved"></i><span>Aktif: <strong>Tabel Penilaian PRIA</strong> (Lari 12m, Pull Up 1m, Sit Up, Push Up, Shuttle Run, Renang 25m).</span>`;
+                labelPullup.textContent = 'Pull Up (1 Menit)';
+                modeGenderLabel.textContent = 'PRIA';
+                liveGenderPill.textContent = 'PRIA';
+            } else {
+                btnWanita.className = 'flex items-center justify-center gap-3 p-3.5 rounded-xl border-2 border-polri-navy bg-polri-navy text-white font-bold text-sm transition shadow-sm';
+                btnPria.className = 'flex items-center justify-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 font-bold text-sm transition';
+                infoText.innerHTML = `<i class="fa-solid fa-shield-halved"></i><span>Aktif: <strong>Tabel Penilaian WANITA</strong> (Lari 12m, Chinning 1m, Sit Up, Push Up, Shuttle Run, Renang 25m).</span>`;
+                labelPullup.textContent = 'Chinning (1 Menit)';
+                modeGenderLabel.textContent = 'WANITA';
+                liveGenderPill.textContent = 'WANITA';
+            }
+
+            if (triggerRecalc) {
+                recalculateAll();
+            }
+        }
+
+        function setScoringMode(mode, triggerRecalc = true) {
+            appState.scoringMode = mode;
+            const autoBtn = document.getElementById('mode-auto-btn');
+            const manualBtn = document.getElementById('mode-manual-btn');
+            const manualBoxes = document.querySelectorAll('.manual-score-box');
+            const desc = document.getElementById('mode-description');
+
+            if (mode === 'AUTO') {
+                autoBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-polri-navy shadow-sm transition';
+                manualBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                manualBoxes.forEach(b => b.classList.add('hidden'));
+                desc.innerHTML = `<strong>Mode Konversi Otomatis:</strong> Masukkan hasil fisik (meter, gerakan sah, detik). Sistem mengonversi ke nilai 0–100 berdasarkan tabel kategori <span class="font-bold text-polri-navy">${appState.gender}</span> tanpa mengarang angka.`;
+            } else {
+                manualBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition';
+                autoBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                manualBoxes.forEach(b => b.classList.remove('hidden'));
+                desc.innerHTML = `<strong>Mode Input Nilai Konversi Manual:</strong> Anda tetap mengisi hasil tes fisik untuk catatan laporan, dan memasukkan langsung <strong>Nilai Konversi (0–100)</strong> sesuai pembacaan mata Anda pada gambar tabel resmi SIP Polri.`;
+            }
+
+            if (triggerRecalc) {
+                recalculateAll();
+            }
+        }
+
+        /**
+         * 5. LOGIKA KONVERSI TABEL (AKURAT, TERPISAH PRIA/WANITA, TANPA MENGARANG)
+         */
+        function getSortedTable(gender, materialKey) {
+            const meta = MATERIAL_META[materialKey];
+            const rawRows = [...(appState.tables[gender][materialKey] || [])];
+            // Urutkan dari nilai score tertinggi (100) ke terendah (0)
+            return rawRows.sort((a, b) => b.score - a.score);
+        }
+
+        function getTarget100Result(gender, materialKey) {
+            const rows = getSortedTable(gender, materialKey);
+            if (!rows.length) return null;
+            const row100 = rows.find(r => Number(r.score) === 100);
+            return row100 ? Number(row100.result) : Number(rows[0].result);
+        }
+
+        function convertPhysicalToScore(gender, materialKey, physicalVal) {
+            if (physicalVal === null || physicalVal === '' || isNaN(physicalVal)) {
+                return null;
+            }
+            const val = Number(physicalVal);
+            const meta = MATERIAL_META[materialKey];
+            const rows = getSortedTable(gender, materialKey);
+            if (!rows.length) return 0;
+
+            if (meta.higherIsBetter) {
+                // Contoh: Lari (meter), Pull Up, Sit Up, Push Up
+                // Jika >= target tertinggi
+                if (val >= rows[0].result) return Math.min(100, Number(rows[0].score));
+                // Jika < batas terendah
+                if (val < rows[rows.length - 1].result) return 0;
+
+                for (let i = 0; i < rows.length; i++) {
+                    if (val >= rows[i].result) {
+                        if (appState.interpolation === 'LINEAR' && i > 0) {
+                            const upper = rows[i - 1];
+                            const lower = rows[i];
+                            const ratio = (val - lower.result) / (upper.result - lower.result);
+                            const interp = lower.score + ratio * (upper.score - lower.score);
+                            return Math.min(100, Math.max(0, Number(interp.toFixed(2))));
+                        }
+                        return Number(rows[i].score);
+                    }
+                }
+                return 0;
+            } else {
+                // Contoh: Shuttle Run (detik), Renang (detik) -> Semakin KECIL waktu semakin TINGGI nilai
+                if (val <= rows[0].result) return Math.min(100, Number(rows[0].score));
+                if (val > rows[rows.length - 1].result) return 0;
+
+                for (let i = 0; i < rows.length; i++) {
+                    if (val <= rows[i].result) {
+                        if (appState.interpolation === 'LINEAR' && i > 0) {
+                            const upper = rows[i - 1]; // waktu lebih cepat, skor lebih tinggi
+                            const lower = rows[i];     // waktu lebih lambat, skor lebih rendah
+                            const ratio = (lower.result - val) / (lower.result - upper.result);
+                            const interp = lower.score + ratio * (upper.score - lower.score);
+                            return Math.min(100, Math.max(0, Number(interp.toFixed(2))));
+                        }
+                        return Number(rows[i].score);
+                    }
+                }
+                return 0;
+            }
+        }
+
+        /**
+         * 6. PERHITUNGAN UTAMA & PEMBARUAN UI REAL-TIME
+         */
+        function recalculateAll() {
+            const gender = appState.gender;
+            const evaluation = {
+                identity: {
+                    nama: document.getElementById('input-nama').value.trim() || 'BELUM DIISI',
+                    nomor: document.getElementById('input-nomor').value.trim() || 'BELUM DIISI',
+                    satker: document.getElementById('input-satker').value.trim() || 'BELUM DIISI',
+                    tanggal: document.getElementById('input-tanggal').value || 'BELUM DIISI',
+                    gender: gender
+                },
+                materials: [],
+                totalWeightedScore: 0,
+                filledCount: 0
+            };
+
+            let liveTableHTML = '';
+
+            MATERIAL_KEYS.forEach(key => {
+                const meta = MATERIAL_META[key];
+                const label = gender === 'PRIA' ? meta.labelPria : meta.labelWanita;
+                const shortName = key === 'pullup' ? (gender === 'PRIA' ? meta.shortNamePria : meta.shortNameWanita) : meta.shortName;
+
+                const rawPhys = document.getElementById(`val-${key}`).value;
+                const hasPhys = rawPhys !== '' && !isNaN(Number(rawPhys));
+                const physVal = hasPhys ? Number(rawPhys) : null;
+
+                const target100 = getTarget100Result(gender, key);
+                document.getElementById(`target-hint-${key}`).textContent = target100 !== null ? `${target100} ${meta.unit}` : '-';
+
+                let score = null;
+                if (appState.scoringMode === 'AUTO') {
+                    score = hasPhys ? convertPhysicalToScore(gender, key, physVal) : null;
+                } else {
+                    const rawMan = document.getElementById(`man-${key}`).value;
+                    if (rawMan !== '' && !isNaN(Number(rawMan))) {
+                        score = Math.min(100, Math.max(0, Number(rawMan)));
+                    }
+                }
+
+                const isFilled = score !== null;
+                if (isFilled) evaluation.filledCount++;
+
+                const weighted = isFilled ? Number((score * meta.weight).toFixed(2)) : 0;
+                evaluation.totalWeightedScore = Number((evaluation.totalWeightedScore + weighted).toFixed(2));
+
+                // Update preview badge di kartu input
+                const previewEl = document.getElementById(`preview-score-${key}`);
+                if (isFilled) {
+                    previewEl.textContent = `Nilai: ${score.toFixed(2)} (Bobot: +${weighted.toFixed(2)})`;
+                    previewEl.className = score >= 100 ? 'font-bold text-emerald-700' : (score >= 70 ? 'font-bold text-polri-navy' : 'font-bold text-amber-700');
+                } else {
+                    previewEl.textContent = 'BELUM DIISI';
+                    previewEl.className = 'font-bold text-slate-400';
+                }
+
+                // Hitung selisih terhadap target 100
+                let gapText = '-';
+                let gapNumeric = null;
+                if (hasPhys && target100 !== null) {
+                    if (meta.higherIsBetter) {
+                        const diff = target100 - physVal;
+                        gapNumeric = diff;
+                        gapText = diff <= 0 ? '0 (Sudah mencapai/melampaui target 100)' : `Kurang ${Number(diff.toFixed(2))} ${meta.unit}`;
+                    } else {
+                        const diff = physVal - target100;
+                        gapNumeric = diff;
+                        gapText = diff <= 0 ? '0 (Sudah mencapai/melampaui target 100)' : `Perlu lebih cepat ${Number(diff.toFixed(2))} ${meta.unit}`;
+                    }
+                }
+
+                evaluation.materials.push({
+                    key,
+                    label,
+                    shortName,
+                    unit: meta.unit,
+                    weight: meta.weight,
+                    weightText: meta.weightText,
+                    higherIsBetter: meta.higherIsBetter,
+                    hasPhys,
+                    physVal,
+                    physDisplay: hasPhys ? `${physVal} ${meta.unit}` : 'BELUM DIISI',
+                    isFilled,
+                    score,
+                    scoreDisplay: isFilled ? score.toFixed(2) : 'BELUM DIISI',
+                    weighted,
+                    weightedDisplay: isFilled ? weighted.toFixed(2) : '0.00',
+                    target100,
+                    target100Display: target100 !== null ? `${target100} ${meta.unit}` : 'Belum dikonfigurasi',
+                    gapText,
+                    gapNumeric,
+                    achievementPct: isFilled ? Math.min(100, Number(((score / 100) * 100).toFixed(1))) : 0
+                });
+
+                // Baris tabel ringkas di Tab 1
+                liveTableHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${shortName}</td>
+                        <td class="py-2.5 px-2.5 text-right ${hasPhys ? 'text-slate-700' : 'text-slate-400 italic'}">${hasPhys ? physVal + ' ' + meta.unit : 'BELUM DIISI'}</td>
+                        <td class="py-2.5 px-2.5 text-right font-bold ${isFilled ? 'text-polri-navy' : 'text-slate-400'}">${isFilled ? score.toFixed(2) : '-'}</td>
+                        <td class="py-2.5 px-2 text-center text-slate-500">${meta.weightText}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-slate-900">${weighted.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            // Batasi maksimal 100
+            evaluation.totalWeightedScore = Math.min(100, evaluation.totalWeightedScore);
+            appState.latestEvaluation = evaluation;
+
+            // Update Ringkasan Tab 1
+            document.getElementById('live-summary-tbody').innerHTML = liveTableHTML;
+            document.getElementById('live-final-score').textContent = evaluation.totalWeightedScore.toFixed(2);
+            document.getElementById('live-table-total').textContent = evaluation.totalWeightedScore.toFixed(2);
+
+            const statusAlert = document.getElementById('live-status-alert');
+            if (evaluation.filledCount === 0) {
+                statusAlert.innerHTML = `<i class="fa-solid fa-info-circle text-amber-300 mr-1"></i> Seluruh item tes masih berstatus <strong>BELUM DIISI</strong>. Silakan masukkan hasil tes peserta untuk menghitung nilai akhir.`;
+            } else if (evaluation.filledCount < 6) {
+                statusAlert.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-300 mr-1"></i> Terisi <strong>${evaluation.filledCount} dari 6 materi</strong>. Materi yang kosong ditandai <em>BELUM DIISI</em> (dihitung 0 sementara tanpa mengasumsikan nilai).`;
+            } else {
+                statusAlert.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-300 mr-1"></i> Seluruh <strong>6 materi tes lengkap</strong>. Klik tombol <em>Lihat Laporan Analisis Lengkap (A–I)</em> untuk evaluasi mendalam dan grafik.`;
+            }
+
+            // Perbarui Laporan Tab 2
+            renderFullReport(evaluation);
+        }
+
+        /**
+         * 7. RENDER LAPORAN EVALUASI LENGKAP (BAGIAN A s.d. I)
+         */
+        function renderFullReport(ev) {
+            // Header Info Laporan
+            document.getElementById('rep-table-status').textContent = appState.tableVerified ? 'Terverifikasi Sesuai Lampiran Resmi' : 'Template Contoh Referensi (Belum Diverifikasi)';
+            document.getElementById('rep-table-status').className = appState.tableVerified ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold';
+            document.getElementById('rep-scoring-mode').textContent = appState.scoringMode === 'AUTO' ? `Otomatis Tabel (${appState.interpolation === 'STEP' ? 'Batas Bawah Ketat' : 'Interpolasi Linear'})` : 'Input Nilai Konversi Manual';
+            document.getElementById('rep-print-date').textContent = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+            const warnBox = document.getElementById('rep-unverified-warning');
+            if (appState.tableVerified || appState.scoringMode === 'MANUAL') {
+                warnBox.classList.add('hidden');
+            } else {
+                warnBox.classList.remove('hidden');
+            }
+
+            // A. Identitas
+            document.getElementById('rep-nama').textContent = ev.identity.nama;
+            document.getElementById('rep-nomor').textContent = ev.identity.nomor;
+            document.getElementById('rep-gender').textContent = ev.identity.gender;
+            document.getElementById('rep-satker').textContent = ev.identity.satker;
+            document.getElementById('rep-tanggal').textContent = ev.identity.tanggal;
+
+            // B. Rekapitulasi Hasil Tes (Kartu)
+            let recapHTML = '';
+            ev.materials.forEach(m => {
+                recapHTML += `
+                    <div class="p-3 rounded-xl border ${m.hasPhys ? 'border-slate-200 bg-slate-50' : 'border-dashed border-slate-300 bg-white'}">
+                        <div class="text-[11px] font-semibold text-slate-500 truncate">${m.shortName}</div>
+                        <div class="text-sm font-extrabold mt-1 ${m.hasPhys ? 'text-slate-900' : 'text-slate-400 italic'}">${m.physDisplay}</div>
+                    </div>
+                `;
+            });
+            document.getElementById('rep-recap-cards').innerHTML = recapHTML;
+
+            // C. Tabel Konversi Nilai dan Perhitungan Bobot
+            let convHTML = '';
+            ev.materials.forEach(m => {
+                convHTML += `
+                    <tr>
+                        <td class="py-3 px-4 font-semibold text-slate-900">${m.label}</td>
+                        <td class="py-3 px-4 text-right ${m.hasPhys ? 'text-slate-800' : 'text-slate-400 italic'}">${m.physDisplay}</td>
+                        <td class="py-3 px-4 text-right font-bold ${m.isFilled ? 'text-polri-navy' : 'text-slate-400 italic'}">${m.scoreDisplay}</td>
+                        <td class="py-3 px-4 text-center text-slate-600 font-medium">${m.weightText}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-slate-900">${m.weightedDisplay}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('rep-conversion-tbody').innerHTML = convHTML;
+            document.getElementById('rep-table-total').textContent = ev.totalWeightedScore.toFixed(2);
+
+            // D. Nilai Akhir Kesamaptaan Jasmani
+            document.getElementById('rep-final-score').textContent = ev.totalWeightedScore.toFixed(2);
+            const s = ev.materials.map(m => m.isFilled ? m.score.toFixed(2) : '0');
+            document.getElementById('rep-formula-breakdown').textContent =
+                `NA = (${s[0]} × 40%) + (${s[1]} × 10%) + (${s[2]} × 10%) + (${s[3]} × 10%) + (${s[4]} × 10%) + (${s[5]} × 20%) = ${ev.totalWeightedScore.toFixed(2)}`;
+
+            const compNote = document.getElementById('rep-completeness-note');
+            if (ev.filledCount === 6) {
+                compNote.innerHTML = `<strong>Status Data Lengkap (6/6 Materi):</strong> Seluruh komponen Jasmani A, Jasmani B, dan Renang telah diperhitungkan sesuai komposisi bobot resmi SIP Polri. Catatan: Evaluasi ini bersifat pemetaan objektif dan tidak menetapkan status kelulusan tanpa pedoman passing grade resmi.`;
+            } else {
+                const missingNames = ev.materials.filter(m => !m.isFilled).map(m => m.shortName).join(', ');
+                compNote.innerHTML = `<strong>Status Data Parsial (${ev.filledCount}/6 Materi):</strong> Terdapat materi yang <em>BELUM DIISI</em> (${missingNames || 'Semua materi'}). Nilai akhir saat ini merupakan akumulasi dari materi yang telah diinput tanpa mengasumsikan nilai materi yang kosong.`;
+            }
+
+            // F. Analisis Setiap Materi (Belum Maksimal vs Sudah 100)
+            renderMaterialAnalyses(ev);
+
+            // G, H, I. Rekomendasi Strategis, Program Latihan Mingguan, dan Kesimpulan
+            renderStrategicAnalysisAndPlan(ev);
+        }
+
+        function getMaterialTrainingAdvice(key, gender) {
+            const pullName = gender === 'PRIA' ? 'Pull Up' : 'Chinning';
+            const bank = {
+                lari: {
+                    weakness: 'Kapasitas daya tahan kardiovaskular (VO2 Max) dan kecepatan jelajah (pace) belum mencapai standar puncak untuk menempuh jarak maksimal dalam 12 menit.',
+                    training: 'Lakukan latihan Interval Track (misal: 6 × 400m dengan kecepatan target + istirahat 90 detik), Tempo Run 20 menit pada zona detak jantung 80–85%, serta lari aerobik jarak menengah (5–6 km) 1× seminggu.',
+                    stages: 'Minggu 1–2: Peningkatan jarak +80–120m melalui pembiasaan pace konstan. Minggu 3–4: Peningkatan +150–250m melalui latihan interval kecepatan. Minggu 5–6: Simulasi tes 12 menit penuh menuju target nilai 100.'
+                },
+                pullup: {
+                    weakness: `Kekuatan otot punggung atas (latissimus dorsi), bahu, bisep, serta daya tahan genggaman (grip strength) untuk repetisi ${pullName} selama 1 menit masih terbatas.`,
+                    training: gender === 'PRIA'
+                        ? 'Terapkan metode Grease the Groove (4–5 set harian dengan 60–70% repetisi maksimal), Negative Pull Up (menahan gerakan turun selama 4–5 detik), dan latihan penguatan grip (dead hang 3 × 45 detik).'
+                        : 'Latih daya tahan tarikan Chinning dengan metode pyramid set (10-15-20-15-10 repetisi), Isometric Hold (menahan dagu di atas palang 15–20 detik), dan Inverted Row untuk mempercepat ritme tarikan dalam 60 detik.',
+                    stages: 'Minggu 1–2: Peningkatan 2–3 repetisi (Pria) / 6–10 repetisi (Wanita) lewat penguatan otot inti & tarikan. Minggu 3–4: Peningkatan ritme tanpa ayunan tubuh (strict form). Minggu 5–6: Simulasi 1 menit penuh dengan teknik sah.'
+                },
+                situp: {
+                    weakness: 'Daya tahan otot perut (abdominal endurance) dan fleksor pinggul menurun pada 20 detik terakhir sehingga ritme gerakan melambat.',
+                    training: 'Lakukan Tabata Sit Up (20 detik gerakan cepat, 10 detik istirahat × 8 set), Plank 3 × 60 detik, dan Russian Twist dengan beban ringan untuk menjaga stabilitas ritme tanpa mengorbankan keabsahan gerakan.',
+                    stages: 'Minggu 1–2: Menambah kapasitas +4–6 gerakan sah. Minggu 3–4: Meningkatkan kecepatan transisi turun-naik agar mencapai ritme stabil ≥ 40 gerakan/menit. Minggu 5–6: Simulasi 1 menit penuh sesuai standar penguji.'
+                },
+                pushup: {
+                    weakness: 'Daya tahan otot dada (pectoralis), trisep, dan bahu depan (anterior deltoid) cepat mengalami kelelahan asam laktat sebelum waktu 1 menit berakhir.',
+                    training: 'Lakukan Pyramid Push Up (5-10-15-10-5 repetisi dengan jeda singkat), Diamond Push Up untuk penguatan trisep, serta latihan kecepatan repetisi 3 set × 30 detik.',
+                    stages: 'Minggu 1–2: Menambah +4–5 gerakan sah dengan postur punggung lurus. Minggu 3–4: Mempercepat tempo dorongan pada 30 detik pertama. Minggu 5–6: Simulasi 1 menit penuh mencapai repetisi target nilai 100.'
+                },
+                shuttlerun: {
+                    weakness: 'Akselerasi awal, kelincahan pengereman (deceleration), dan efisiensi sudut putaran (pivoting) di tiang batas masih menyisakan selisih waktu.',
+                    training: 'Latih Drill Kelincahan (T-Drill dan Cone Shuttle 3 × 10m dengan fokus merendahkan pusat gravitasi saat berbelok), Plyometric Squat Jump 3 × 12 repetisi, serta sprint akselerasi 10 meter.',
+                    stages: 'Minggu 1–2: Memangkas 0.3–0.5 detik dengan memperbaiki teknik tumpuan kaki saat berputar. Minggu 3–4: Meningkatkan ledakan langkah pertama. Minggu 5–6: Uji waktu berkala dengan lintasan standar.'
+                },
+                renang: {
+                    weakness: 'Efisiensi luncuran (streamline), teknik pengambilan napas, dan koordinasi kayuhan lengan-kaki untuk sprint jarak pendek 25 meter masih dapat dioptimalkan.',
+                    training: 'Latih Sprint Renang 4 × 25m gaya dada/bebas dengan istirahat 60 detik, latihan luncuran dinding (wall push-off streamline) sejauh 5–7 meter tanpa kayuhan, serta pengurangan frekuensi ambil napas pada jarak 25 meter.',
+                    stages: 'Minggu 1–2: Memangkas 1.5–2.5 detik dengan memperbaiki tolakan dinding dan posisi tubuh sejajar permukaan air. Minggu 3–4: Meningkatkan frekuensi kayuhan sprint. Minggu 5–6: Simulasi start dan sprint 25m.'
+                }
+            };
+            return bank[key];
+        }
+
+        function renderMaterialAnalyses(ev) {
+            const container = document.getElementById('rep-material-analysis-list');
+            let html = '';
+
+            ev.materials.forEach((m, idx) => {
+                if (!m.isFilled) {
+                    html += `
+                        <div class="border border-dashed border-slate-300 rounded-xl p-4 bg-slate-50/70 print-break-inside-avoid">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-bold text-slate-700">${idx + 1}. ${m.label} (Bobot ${m.weightText})</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-600">BELUM DIISI</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1.5">Data hasil tes untuk materi ini belum diinput. Target hasil tes untuk memperoleh nilai 100 berdasarkan tabel saat ini adalah <strong>${m.target100Display}</strong>.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (m.score >= 100) {
+                    html += `
+                        <div class="border border-emerald-200 rounded-xl p-4 bg-emerald-50/60 print-break-inside-avoid">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-sm font-bold text-emerald-950">${idx + 1}. ${m.label} (Bobot ${m.weightText})</span>
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white">Nilai: 100.00 (MAKSIMAL)</span>
+                            </div>
+                            <p class="text-xs text-emerald-900 mt-2 leading-relaxed">
+                                <strong>Status Pencapaian:</strong> Kemampuan pada materi <strong>${m.label}</strong> dengan hasil <strong>${m.physDisplay}</strong> telah mencapai nilai maksimal (<strong>100</strong>) berdasarkan tabel penilaian yang digunakan (Target 100: ${m.target100Display}). Pertahankan kondisi fisik dengan latihan pemeliharaan rutin agar performa tetap stabil saat pelaksanaan tes resmi.
+                            </p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const advice = getMaterialTrainingAdvice(m.key, ev.identity.gender);
+                html += `
+                    <div class="border border-slate-200 rounded-xl p-4 sm:p-5 bg-white shadow-sm print-break-inside-avoid">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+                            <div>
+                                <span class="text-sm font-extrabold text-polri-navy">${idx + 1}. ${m.label}</span>
+                                <span class="ml-2 text-xs font-semibold text-slate-500">(Bobot Penilaian: ${m.weightText})</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900">Nilai: ${m.score.toFixed(2)} / 100</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Pencapaian: ${m.achievementPct}%</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3 text-xs">
+                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                <span class="text-slate-500 block">1. Hasil Tes Saat Ini</span>
+                                <strong class="text-slate-900 text-sm">${m.physDisplay}</strong>
+                            </div>
+                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                <span class="text-slate-500 block">2. Nilai Konversi</span>
+                                <strong class="text-polri-navy text-sm">${m.score.toFixed(2)}</strong>
+                            </div>
+                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                <span class="text-slate-500 block">3. Target Nilai 100</span>
+                                <strong class="text-emerald-700 text-sm">${m.target100Display}</strong>
+                            </div>
+                            <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-100">
+                                <span class="text-amber-800 block">4. Selisih ke Target 100</span>
+                                <strong class="text-amber-950 text-sm">${m.gapText}</strong>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 text-xs text-slate-700 leading-relaxed">
+                            <div><strong>5. Persentase Pencapaian:</strong> ${m.achievementPct}% dari nilai maksimal 100 (selisih ${(100 - m.score).toFixed(2)} poin nilai konversi).</div>
+                            <div><strong>6. Catatan Kekurangan:</strong> ${advice.weakness}</div>
+                            <div><strong>7. Saran Latihan Spesifik & Terukur:</strong> ${advice.training}</div>
+                            <div><strong>8. Perkiraan Tahapan Peningkatan Realistis:</strong> ${advice.stages}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderStrategicAnalysisAndPlan(ev) {
+            const filled = ev.materials.filter(m => m.isFilled);
+            const recContainer = document.getElementById('rep-strategic-recommendations');
+            const planTbody = document.getElementById('rep-weekly-plan-tbody');
+            const concBox = document.getElementById('rep-conclusion-box');
+
+            if (filled.length === 0) {
+                recContainer.innerHTML = `<p class="text-xs text-slate-500 italic">Belum ada data tes yang diisi. Silakan isi hasil tes pada Tab 1 untuk menghasilkan analisis prioritas dan rekomendasi.</p>`;
+                planTbody.innerHTML = `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400 italic">Jadwal latihan akan disusun otomatis setelah data tes peserta diinput.</td></tr>`;
+                concBox.innerHTML = `<p>Data evaluasi belum tersedia karena seluruh materi tes masih berstatus <strong>BELUM DIISI</strong>.</p>`;
+                return;
+            }
+
+            // Urutkan berdasarkan nilai konversi (tertinggi & terendah)
+            const sortedByScoreDesc = [...filled].sort((a, b) => b.score - a.score);
+            const highest = sortedByScoreDesc[0];
+            const lowest = sortedByScoreDesc[sortedByScoreDesc.length - 1];
+
+            // Materi paling memengaruhi nilai akhir berdasarkan bobot (Lari 40%, lalu Renang 20%)
+            const sortedByWeight = [...ev.materials].sort((a, b) => b.weight - a.weight);
+
+            // Hitung potensi kehilangan poin bobot (Weighted Gap = (100 - score) * weight) untuk menentukan 3 prioritas utama
+            const priorityList = [...ev.materials]
+                .map(m => {
+                    const currentScore = m.isFilled ? m.score : 0;
+                    const potentialWeightedGain = Number(((100 - currentScore) * m.weight).toFixed(2));
+                    return { ...m, currentScore, potentialWeightedGain };
+                })
+                .filter(m => m.potentialWeightedGain > 0)
+                .sort((a, b) => b.potentialWeightedGain - a.potentialWeightedGain);
+
+            const top3Priorities = priorityList.slice(0, 3);
+
+            // Simulasi Target Peningkatan Realistis (+50% dari gap menuju 100, dan jika 100% mencapai target maksimal)
+            const simulatedHalfGain = Number((ev.totalWeightedScore + priorityList.reduce((acc, item) => acc + (item.potentialWeightedGain * 0.5), 0)).toFixed(2));
+
+            let recHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                        <div><span class="text-slate-500">1. Nilai Akhir Saat Ini:</span> <strong class="text-polri-navy text-sm">${ev.totalWeightedScore.toFixed(2)} / 100</strong></div>
+                        <div><span class="text-slate-500">2. Materi Nilai Tertinggi:</span> <strong class="text-emerald-700">${highest.shortName} (${highest.score.toFixed(2)})</strong></div>
+                        <div><span class="text-slate-500">3. Materi Nilai Terendah:</span> <strong class="text-red-700">${lowest.shortName} (${lowest.score.toFixed(2)})</strong></div>
+                        <div><span class="text-slate-500">4. Materi Paling Memengaruhi Nilai Akhir:</span> <strong class="text-slate-900">Lari 12 Menit (Bobot 40%) & Renang 25m (Bobot 20%)</strong></div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2 text-xs">
+                        <div class="font-bold text-amber-950">5. Tiga (3) Materi Prioritas Utama Peningkatan:</div>
+                        ${top3Priorities.length > 0 ? `
+                            <ol class="list-decimal pl-4 space-y-1 text-amber-950">
+                                ${top3Priorities.map(p => `
+                                    <li><strong>${p.shortName}</strong> (Nilai: ${p.isFilled ? p.score.toFixed(2) : 'BELUM DIISI'}, Bobot ${p.weightText}) — berpotensi menyumbang hingga <strong>+${p.potentialWeightedGain.toFixed(2)} poin</strong> ke Nilai Akhir.</li>
+                                `).join('')}
+                            </ol>
+                        ` : `<p class="text-emerald-800 font-semibold">Seluruh materi telah mencapai nilai maksimal 100.</p>`}
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200 text-xs space-y-2 leading-relaxed">
+                    <div><strong>6. Strategi Peningkatan Nilai Keseluruhan:</strong> Fokuskan 60% porsi latihan pada komponen berbobot besar (Lari 12 Menit 40% dan Renang 25m 20%) karena setiap kenaikan 10 poin pada Lari menambah <strong>+4.00 poin</strong> Nilai Akhir, dan setiap kenaikan 10 poin pada Renang menambah <strong>+2.00 poin</strong> Nilai Akhir. Secara paralel, lakukan penguatan otot spesifik setiap pagi/sore untuk mendongkrak item Jasmani B yang berada di bawah nilai 85.</div>
+                    <div><strong>7. Proyeksi Peningkatan Nilai Akhir:</strong> Apabila peserta berhasil menutup 50% selisih poin dari seluruh materi yang belum maksimal, Nilai Akhir diproyeksikan meningkat dari <strong>${ev.totalWeightedScore.toFixed(2)}</strong> menjadi <strong>${Math.min(100, simulatedHalfGain).toFixed(2)}</strong>, dan dapat mencapai <strong>100.00</strong> apabila seluruh standar maksimal tabel terpenuhi.</div>
+                </div>
+            `;
+            recContainer.innerHTML = recHTML;
+
+            // H. Jadwal Latihan Mingguan Dinamis Berdasarkan Materi Prioritas
+            const p1 = top3Priorities[0] ? top3Priorities[0].shortName : 'Pemeliharaan Lari 12m';
+            const p2 = top3Priorities[1] ? top3Priorities[1].shortName : 'Pemeliharaan Renang 25m';
+            const p3 = top3Priorities[2] ? top3Priorities[2].shortName : 'Penguatan Jasmani B';
+            const pullLabel = ev.identity.gender === 'PRIA' ? 'Pull Up' : 'Chinning';
+
+            const weeklySchedule = [
+                {
+                    day: 'Senin',
+                    focus: `Prioritas 1: ${p1} & Penguatan Core`,
+                    menu: `Pemanasan dinamis 10 menit. Latihan utama pada ${p1} (interval intensitas tinggi 80–85%), dilanjutkan sirkuit Sit Up & Push Up 3 set × 30 detik.`,
+                    target: 'Peningkatan kapasitas aerobik & ritme. Tidur minimal 7–8 jam.'
+                },
+                {
+                    day: 'Selasa',
+                    focus: `Prioritas 2: ${p2} & Teknik`,
+                    menu: `Latihan teknik dan sprint pada ${p2}. Jika Renang: 6 × 25m sprint + latihan luncuran dinding. Jika Jasmani B: latihan pyramid ${pullLabel}, Push Up, dan Sit Up.`,
+                    target: 'Efisiensi gerak & pengurangan waktu/peningkatan repetisi.'
+                },
+                {
+                    day: 'Rabu',
+                    focus: 'Daya Tahan Aerobik & Kelincahan',
+                    menu: `Tempo Run 20–25 menit kecepatan stabil, dilanjutkan latihan Shuttle Run (5 set × 3×10m) dengan fokus pengereman dan putaran cepat.`,
+                    target: 'Stabilitas pace lari & ketajaman sudut putaran Shuttle Run.'
+                },
+                {
+                    day: 'Kamis',
+                    focus: 'Pemulihan Aktif (Active Recovery)',
+                    menu: 'Jogging ringan 15 menit (zona santai), peregangan statis seluruh tubuh (stretching), serta latihan mobilitas bahu dan pinggul.',
+                    target: 'Mencegah overtraining & pemulihan jaringan otot.'
+                },
+                {
+                    day: 'Jumat',
+                    focus: `Prioritas 3: ${p3} & Kekuatan Otot`,
+                    menu: `Fokus penguatan spesifik ${pullLabel} (negative/isometric hold), Push Up, Sit Up dengan batas waktu 1 menit per set (3 set), serta sprint renang 4 × 25m.`,
+                    target: 'Ketahanan asam laktat pada 20 detik terakhir tes.'
+                },
+                {
+                    day: 'Sabtu',
+                    focus: 'Simulasi Tes Berkala',
+                    menu: 'Simulasi uji coba terbatas (misal: Lari 12 menit penuh atau rangkaian lengkap Jasmani B) dengan pencatatan waktu/repetisi secara ketat.',
+                    target: 'Evaluasi progres mingguan dibandingkan tabel target 100.'
+                },
+                {
+                    day: 'Minggu',
+                    focus: 'Istirahat Total (Rest Day)',
+                    menu: 'Istirahat penuh dari latihan berat, pemenuhan hidrasi (air mineral & elektrolit) serta asupan protein dan karbohidrat kompleks.',
+                    target: 'Superkompensasi fisik untuk siklus latihan minggu berikutnya.'
+                }
+            ];
+
+            planTbody.innerHTML = weeklySchedule.map(row => `
+                <tr>
+                    <td class="py-2.5 px-3 font-bold text-polri-navy">${row.day}</td>
+                    <td class="py-2.5 px-3 font-semibold text-slate-800">${row.focus}</td>
+                    <td class="py-2.5 px-3 text-slate-700 leading-relaxed">${row.menu}</td>
+                    <td class="py-2.5 px-3 text-slate-600">${row.target}</td>
+                </tr>
+            `).join('');
+
+            // I. Kesimpulan Hasil Evaluasi Formal
+            const priorityNamesText = top3Priorities.length > 0
+                ? top3Priorities.map(p => `${p.shortName} (nilai ${p.isFilled ? p.score.toFixed(2) : 'BELUM DIISI'})`).join(', ')
+                : 'tidak ada (seluruh materi telah mencapai nilai maksimal 100)';
+
+            concBox.innerHTML = `
+                <p>
+                    Berdasarkan hasil evaluasi penilaian kesamaptaan jasmani seleksi SIP Polri untuk peserta kategori <strong>${ev.identity.gender}</strong> atas nama <strong>${ev.identity.nama}</strong> (Nomor Peserta: <strong>${ev.identity.nomor}</strong>), diperoleh <strong>Nilai Akhir Kesamaptaan Jasmani sebesar ${ev.totalWeightedScore.toFixed(2)}</strong> dari skala maksimal 100.
+                </p>
+                <p>
+                    Capaian terbaik peserta terdapat pada materi <strong>${highest.label}</strong> dengan nilai konversi <strong>${highest.score.toFixed(2)}</strong> (kontribusi bobot ${highest.weighted.toFixed(2)}), sedangkan capaian terendah berada pada materi <strong>${lowest.label}</strong> dengan nilai konversi <strong>${lowest.score.toFixed(2)}</strong> (kontribusi bobot ${lowest.weighted.toFixed(2)}). Berdasarkan analisis dampak bobot terhadap nilai akhir, tiga prioritas utama yang perlu segera ditingkatkan adalah <strong>${priorityNamesText}</strong>.
+                </p>
+                <p class="text-xs text-slate-600 pt-1 border-t border-slate-200">
+                    <em>Catatan Resmi:</em> Laporan evaluasi ini disusun sebagai instrumen pemetaan kemampuan objektif dan panduan program latihan menuju target nilai 100. Dokumen ini tidak menyatakan status kelulusan peserta karena penetapan kelulusan sepenuhnya mengacu pada ketentuan panitia seleksi resmi SIP Polri.
+                </p>
+            `;
+        }
+
+        /**
+         * 8. VISUALISASI GRAFIK (CHART.JS)
+         */
+        function renderCharts() {
+            const ev = appState.latestEvaluation;
+            if (!ev) return;
+
+            const labels = ev.materials.map(m => m.shortName);
+            const actualScores = ev.materials.map(m => m.isFilled ? m.score : 0);
+            const gapScores = ev.materials.map(m => m.isFilled ? Math.max(0, Number((100 - m.score).toFixed(2))) : 100);
+            const weightedValues = ev.materials.map(m => m.weighted);
+
+            // Identifikasi kontribusi bobot terbesar & terkecil
+            let maxBobotItem = ev.materials[0];
+            let minBobotItem = ev.materials[0];
+            ev.materials.forEach(m => {
+                if (m.weighted > maxBobotItem.weighted) maxBobotItem = m;
+                if (m.weighted < minBobotItem.weighted) minBobotItem = m;
+            });
+
+            document.getElementById('chart-bobot-highlights').innerHTML = `
+                <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-900 font-bold">
+                    <i class="fa-solid fa-arrow-up mr-1"></i>Kontribusi Terbesar: ${maxBobotItem.shortName} (+${maxBobotItem.weighted.toFixed(2)})
+                </span>
+                <span class="px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 font-bold">
+                    <i class="fa-solid fa-arrow-down mr-1"></i>Kontribusi Terkecil: ${minBobotItem.shortName} (+${minBobotItem.weighted.toFixed(2)})
+                </span>
+            `;
+
+            // Hancurkan grafik lama sebelum render ulang
+            if (chartInstances.nilaiMateri) chartInstances.nilaiMateri.destroy();
+            if (chartInstances.kontribusiBobot) chartInstances.kontribusiBobot.destroy();
+            if (chartInstances.targetPeningkatan) chartInstances.targetPeningkatan.destroy();
+
+            // GRAFIK 1: Nilai Setiap Materi vs Target 100
+            const ctx1 = document.getElementById('chart-nilai-materi').getContext('2d');
+            chartInstances.nilaiMateri = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Nilai Konversi Aktual',
+                        data: actualScores,
+                        backgroundColor: actualScores.map(v => v >= 100 ? '#059669' : (v >= 75 ? '#0F1E36' : '#D97706')),
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 110,
+                            ticks: { stepSize: 20 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        annotation: {
+                            annotations: {
+                                targetLine: {
+                                    type: 'line',
+                                    yMin: 100,
+                                    yMax: 100,
+                                    borderColor: '#DC2626',
+                                    borderWidth: 2,
+                                    borderDash: [6, 4],
+                                    label: {
+                                        display: true,
+                                        content: 'Target Maksimal: 100',
+                                        position: 'end',
+                                        backgroundColor: '#DC2626',
+                                        font: { size: 10 }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // GRAFIK 2: Kontribusi Bobot Terhadap Nilai Akhir
+            const ctx2 = document.getElementById('chart-kontribusi-bobot').getContext('2d');
+            chartInstances.kontribusiBobot = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ev.materials.map(m => `${m.shortName} (${m.weightText})`),
+                    datasets: [
+                        {
+                            label: 'Kontribusi Aktual (Poin)',
+                            data: weightedValues,
+                            backgroundColor: ev.materials.map(m => {
+                                if (m.key === maxBobotItem.key && m.weighted > 0) return '#059669';
+                                if (m.key === minBobotItem.key) return '#D97706';
+                                return '#1E3A8A';
+                            }),
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Maksimal Bobot Materi',
+                            data: ev.materials.map(m => Number((m.weight * 100).toFixed(0))),
+                            backgroundColor: '#E2E8F0',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 45
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+
+            // GRAFIK 3: Target Peningkatan (Stacked Bar Aktual vs Gap Menuju 100)
+            const ctx3 = document.getElementById('chart-target-peningkatan').getContext('2d');
+            chartInstances.targetPeningkatan = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: ev.materials.map(m => {
+                        const isPriority = m.isFilled ? m.score < 85 : true;
+                        return isPriority ? `★ ${m.shortName} (Prioritas)` : m.shortName;
+                    }),
+                    datasets: [
+                        {
+                            label: 'Nilai Aktual Saat Ini',
+                            data: actualScores,
+                            backgroundColor: '#0F1E36',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Selisih Menuju Target 100 (Gap)',
+                            data: gapScores,
+                            backgroundColor: '#FBBF24',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * 9. EDITOR TABEL KONVERSI & VIEWER GAMBAR LAMPIRAN (TAB 3)
+         */
+        function updateTableVerificationUI() {
+            const badge = document.getElementById('header-table-badge');
+            const banner = document.getElementById('table-status-banner');
+            const verifyBtn = document.getElementById('btn-verify-table');
+
+            if (appState.tableVerified) {
+                badge.textContent = 'Tabel: Terverifikasi Resmi';
+                badge.className = 'px-2 py-0.5 text-[10px] font-bold bg-emerald-500 text-slate-950 rounded-md';
+                banner.classList.add('hidden');
+                verifyBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Tabel Terverifikasi`;
+                verifyBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5';
+            } else {
+                badge.textContent = 'Tabel: Template Contoh';
+                badge.className = 'px-2 py-0.5 text-[10px] font-semibold bg-amber-500 text-slate-950 rounded-md';
+                banner.classList.remove('hidden');
+                verifyBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Tandai Tabel Sudah Sesuai Lampiran Resmi`;
+                verifyBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5';
+            }
+        }
+
+        function markTableVerified() {
+            appState.tableVerified = true;
+            saveToStorage();
+            updateTableVerificationUI();
+            recalculateAll();
+            showToast('Status tabel berhasil ditandai sebagai Terverifikasi Sesuai Lampiran Resmi.', 'success');
+        }
+
+        function setConfigGender(gender) {
+            appState.cfgGender = gender;
+            const btnP = document.getElementById('cfg-tab-pria');
+            const btnW = document.getElementById('cfg-tab-wanita');
+            if (gender === 'PRIA') {
+                btnP.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-polri-navy text-white shadow-sm transition';
+                btnW.className = 'px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnW.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-polri-navy text-white shadow-sm transition';
+                btnP.className = 'px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            }
+            document.getElementById('cfg-active-gender-title').textContent = gender;
+            renderConfigEditor();
+        }
+
+        function setConfigMaterial(matKey) {
+            appState.cfgMaterial = matKey;
+            renderConfigEditor();
+        }
+
+        function updateInterpolationSetting() {
+            appState.interpolation = document.getElementById('cfg-interpolation').value;
+            saveToStorage();
+            recalculateAll();
+            showToast('Metode konversi nilai antara baris tabel telah diperbarui.', 'info');
+        }
+
+        function renderConfigEditor() {
+            const gender = appState.cfgGender;
+            const matKey = appState.cfgMaterial;
+            const meta = MATERIAL_META[matKey];
+
+            // Render Pills Materi
+            let pillsHTML = '';
+            MATERIAL_KEYS.forEach(k => {
+                const m = MATERIAL_META[k];
+                const name = k === 'pullup' ? (gender === 'PRIA' ? 'Pull Up' : 'Chinning') : m.shortName;
+                const active = k === matKey;
+                pillsHTML += `
+                    <button type="button" onclick="setConfigMaterial('${k}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                        ${name} (${m.weightText})
+                    </button>
+                `;
+            });
+            document.getElementById('cfg-material-pills').innerHTML = pillsHTML;
+
+            // Info Arah Penilaian
+            const directionText = meta.higherIsBetter
+                ? `Semakin <strong>BESAR</strong> angka ${meta.unit}, semakin tinggi nilai.`
+                : `Semakin <strong>CEPAT / KECIL</strong> waktu (${meta.unit}), semakin tinggi nilai.`;
+            document.getElementById('cfg-material-info').innerHTML = `
+                <span>Satuan: <strong class="uppercase">${meta.unit}</strong> • ${directionText}</span>
+                <span class="text-slate-500">Total Baris: ${appState.tables[gender][matKey].length}</span>
+            `;
+            document.getElementById('cfg-col-result-header').textContent = `Hasil Tes (${meta.unit})`;
+
+            // Render Baris Tabel
+            const rows = appState.tables[gender][matKey];
+            let tbodyHTML = '';
+            rows.forEach((row, index) => {
+                tbodyHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 text-slate-500 font-medium">${index + 1}</td>
+                        <td class="py-2 px-3">
+                            <input type="number" step="0.01" value="${row.result}" onchange="updateTableRow(${index}, 'result', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-900 focus:border-polri-navy outline-none">
+                        </td>
+                        <td class="py-2 px-3">
+                            <input type="number" step="0.01" min="0" max="100" value="${row.score}" onchange="updateTableRow(${index}, 'score', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-polri-navy focus:border-polri-navy outline-none">
+                        </td>
+                        <td class="py-2 px-3 text-center">
+                            <button type="button" onclick="deleteTableRow(${index})" class="p-1.5 text-slate-400 hover:text-red-600 transition" title="Hapus Baris">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById('cfg-table-tbody').innerHTML = tbodyHTML;
+        }
+
+        function updateTableRow(index, field, value) {
+            const num = Number(value);
+            if (isNaN(num)) return;
+            appState.tables[appState.cfgGender][appState.cfgMaterial][index][field] = field === 'score' ? Math.min(100, Math.max(0, num)) : num;
+            saveToStorage();
+            recalculateAll();
+        }
+
+        function addTableRow() {
+            const list = appState.tables[appState.cfgGender][appState.cfgMaterial];
+            const last = list[list.length - 1] || { result: 0, score: 0 };
+            list.push({ result: last.result, score: Math.max(0, last.score - 5) });
+            saveToStorage();
+            renderConfigEditor();
+            showToast('Baris nilai baru ditambahkan di bagian bawah tabel.', 'info');
+        }
+
+        function deleteTableRow(index) {
+            const list = appState.tables[appState.cfgGender][appState.cfgMaterial];
+            if (list.length <= 2) {
+                showToast('Minimal harus terdapat 2 baris referensi pada tabel.', 'warning');
+                return;
+            }
+            list.splice(index, 1);
+            saveToStorage();
+            renderConfigEditor();
+            recalculateAll();
+        }
+
+        function saveAndApplyTable() {
+            saveToStorage();
+            recalculateAll();
+            showToast('Perubahan tabel konversi berhasil disimpan dan diterapkan ke kalkulator.', 'success');
+        }
+
+        function confirmResetTables() {
+            openConfirmModal(
+                'Reset Tabel ke Template Awal',
+                'Seluruh perubahan angka tabel konversi Pria & Wanita yang Anda buat akan dikembalikan ke template contoh awal. Lanjutkan?',
+                () => {
+                    appState.tables = JSON.parse(JSON.stringify(DEFAULT_CONVERSION_TABLES));
+                    appState.tableVerified = false;
+                    saveToStorage();
+                    updateTableVerificationUI();
+                    renderConfigEditor();
+                    recalculateAll();
+                    showToast('Tabel konversi dikembalikan ke template contoh awal.', 'info');
+                }
+            );
+        }
+
+        /**
+         * 10. VIEWER GAMBAR LAMPIRAN TABEL (UPLOAD & ZOOM)
+         */
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('uploaded-table-preview');
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+                document.getElementById('image-placeholder').classList.add('hidden');
+                document.getElementById('image-zoom-controls').classList.remove('hidden');
+                appState.imageZoom = 1;
+                img.style.transform = 'scale(1)';
+                document.getElementById('zoom-level-text').textContent = '100%';
+                showToast('Gambar tabel referensi berhasil ditampilkan di layar.', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function zoomImage(delta) {
+            const img = document.getElementById('uploaded-table-preview');
+            appState.imageZoom = Math.min(3, Math.max(0.5, appState.imageZoom + delta));
+            img.style.transform = `scale(${appState.imageZoom})`;
+            document.getElementById('zoom-level-text').textContent = `${Math.round(appState.imageZoom * 100)}%`;
+        }
+
+        function clearUploadedImage() {
+            const img = document.getElementById('uploaded-table-preview');
+            img.src = '';
+            img.classList.add('hidden');
+            document.getElementById('image-placeholder').classList.remove('hidden');
+            document.getElementById('image-zoom-controls').classList.add('hidden');
+            document.getElementById('upload-table-image').value = '';
+        }
+
+        /**
+         * 11. UTILITAS FORM & SALIN TEKS LAPORAN
+         */
+        function resetParticipantForm() {
+            openConfirmModal(
+                'Reset Data Peserta',
+                'Kosongkan seluruh input identitas dan hasil tes peserta pada formulir ini?',
+                () => {
+                    ['input-nama', 'input-nomor', 'input-satker'].forEach(id => document.getElementById(id).value = '');
+                    MATERIAL_KEYS.forEach(k => {
+                        document.getElementById(`val-${k}`).value = '';
+                        document.getElementById(`man-${k}`).value = '';
+                    });
+                    recalculateAll();
+                    showToast('Formulir data peserta telah dikosongkan.', 'info');
+                }
+            );
+        }
+
+        function loadSampleData() {
+            if (appState.gender === 'PRIA') {
+                document.getElementById('input-nama').value = 'BRIPKA RIZKY PRATAMA / 89050412';
+                document.getElementById('input-nomor').value = '0148/P/SIP-55/2026';
+                document.getElementById('input-satker').value = 'Polda Kepri / Ditreskrimum';
+                document.getElementById('val-lari').value = 2860;
+                document.getElementById('val-pullup').value = 14;
+                document.getElementById('val-situp').value = 39;
+                document.getElementById('val-pushup').value = 37;
+                document.getElementById('val-shuttlerun').value = 16.8;
+                document.getElementById('val-renang').value = 19.0;
+            } else {
+                document.getElementById('input-nama').value = 'BRIPKA SITI NURHALIZA / 90080215';
+                document.getElementById('input-nomor').value = '0082/W/SIP-55/2026';
+                document.getElementById('input-satker').value = 'Polda Kepri / Biro SDM';
+                document.getElementById('val-lari').value = 2620;
+                document.getElementById('val-pullup').value = 58;
+                document.getElementById('val-situp').value = 37;
+                document.getElementById('val-pushup').value = 33;
+                document.getElementById('val-shuttlerun').value = 18.1;
+                document.getElementById('val-renang').value = 21.5;
+            }
+            recalculateAll();
+            showToast(`Contoh simulasi data kategori ${appState.gender} berhasil dimuat.`, 'success');
+        }
+
+        function copyReportText() {
+            const ev = appState.latestEvaluation;
+            if (!ev) return;
+
+            let text = `LAPORAN EVALUASI KESAMAPTAAN JASMANI - SELEKSI SIP POLRI\n`;
+            text += `==========================================================\n`;
+            text += `Nama / NRP      : ${ev.identity.nama}\n`;
+            text += `Nomor Peserta   : ${ev.identity.nomor}\n`;
+            text += `Kategori        : ${ev.identity.gender}\n`;
+            text += `Satker          : ${ev.identity.satker}\n`;
+            text += `Tanggal Tes     : ${ev.identity.tanggal}\n\n`;
+            text += `REKAPITULASI & PERHITUNGAN BOBOT:\n`;
+            ev.materials.forEach(m => {
+                text += `- ${m.label}: Hasil = ${m.physDisplay} | Nilai = ${m.scoreDisplay} | Bobot = ${m.weightText} | Skor = ${m.weightedDisplay}\n`;
+            });
+            text += `----------------------------------------------------------\n`;
+            text += `NILAI AKHIR KESAMAPTAAN JASMANI: ${ev.totalWeightedScore.toFixed(2)} / 100.00\n`;
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Ringkasan laporan berhasil disalin ke clipboard.', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin teks ke clipboard.', 'error');
+            }
+            document.body.removeChild(tempArea);
+        }
+    </script>
+</body>
+</html>
